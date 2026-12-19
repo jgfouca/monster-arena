@@ -1,7 +1,13 @@
 let ctx = null;
-function beep(freq, dur, type = 'square', vol = 0.06, slide = 0) {
+export function audioCtx() {
   try {
     ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  } catch { return null; }
+}
+function beep(freq, dur, type = 'square', vol = 0.06, slide = 0) {
+  try {
+    if (!audioCtx()) return;
     const t = ctx.currentTime;
     const o = ctx.createOscillator();
     const g = ctx.createGain();

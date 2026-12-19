@@ -32,6 +32,7 @@ To refresh the vendored libraries: `npm install`, then copy
 | Right click (or G) | Throw grenade |
 | H | Use medpack |
 | V | Use stim shot (+50% speed and fire rate for 8s) |
+| M | Toggle music |
 | Esc | Pause |
 
 Headshots and crits each deal double damage; a shot that is both deals 5x
@@ -103,5 +104,6 @@ src/arena.js             Arena layout and collision helpers
 src/shop.js              Shop, loadout and inventory UI
 src/data.js              YAML loading and enemy stat scaling
 src/audio.js             Simple sound effects
+src/music.js             Procedural metal soundtrack (WebAudio)
 vendor/                  Three.js and js-yaml
 ```

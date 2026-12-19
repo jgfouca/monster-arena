@@ -5,6 +5,7 @@ import {
 } from './arena.js';
 import { scaleEnemy } from './data.js';
 import { sfx } from './audio.js';
+import { music } from './music.js';
 import { Shop } from './shop.js';
 
 const EYE = 1.6;
@@ -196,6 +197,8 @@ export class Game {
     this.queue = this.buildSpawnQueue();
     this.totalEnemies = this.queue.length;
     this.state = 'countdown';
+    const boss = this.data.waves.boss && this.level % this.data.waves.boss.every === 0;
+    music.setMode(boss ? 'boss' : 'combat', this.level);
     this.banner(`ROUND ${this.level}`, 2200);
     $('overlay').hidden = true;
     $('shop').hidden = true;
@@ -251,6 +254,7 @@ export class Game {
     const total = lines.reduce((a, l) => a + l.amount, 0);
     this.money += total;
     this.state = 'shop';
+    music.setMode('calm');
     sfx.win();
     document.exitPointerLock?.();
     $('hud').hidden = true;
@@ -259,6 +263,7 @@ export class Game {
 
   gameOver() {
     this.state = 'dead';
+    music.setMode('off');
     document.exitPointerLock?.();
     sfx.hurt();
     $('hud').hidden = true;
@@ -902,9 +907,11 @@ export class Game {
         this.resumeState = this.state;
         this.state = 'paused';
         this.fireHeld = false;
+        music.pause();
         this.showOverlay('PAUSED', '<p>Click to resume.</p>', 'Resume', () => this.lock());
       } else if (locked && this.state === 'paused') {
         this.state = this.resumeState;
+        music.resume();
         $('overlay').hidden = true;
       }
     });
@@ -925,6 +932,7 @@ export class Game {
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
       this.keys.add(e.code);
+      if (e.code === 'KeyM') this.banner(music.toggleMute() ? 'MUSIC OFF' : 'MUSIC ON', 900);
       if (this.state !== 'playing' && this.state !== 'countdown') return;
       if (e.code === 'KeyR') this.startReload();
       if (e.code === 'KeyG') this.useUtility('grenade');
