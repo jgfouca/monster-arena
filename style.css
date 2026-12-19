@@ -79,3 +79,14 @@ h2 small { font-size: 11px; color: #8a93a6; letter-spacing: 0; text-transform: n
 .card.rare .rar { color: #4a90e2; } .card.epic .rar { color: #b05be8; }
 button.go { margin-top: 18px; width: 100%; font-size: 22px; padding: 14px; background: #2e9c3f; }
 button.go:hover { background: #3fbf54 !important; }
+
+/* floating damage numbers */
+#floaters { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.floater { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: bold; will-change: transform;
+  text-shadow: 0 0 3px #000, 1px 1px 2px #000, -1px -1px 2px #000; }
+.floater.plain { font-size: 15px; color: #fff; opacity: .85; }
+.floater.head { font-size: 22px; color: #ff9a3d; }
+.floater.crit { font-size: 28px; color: #ffe14d; letter-spacing: 1px; }
+.floater.both { font-size: 38px; color: #ff4fd8; letter-spacing: 2px; text-shadow: 0 0 10px #ff4fd8, 0 0 3px #000, 1px 1px 2px #000; }
+#crosshair.crit::before, #crosshair.crit::after { animation: critx .25s ease-out; }
+@keyframes critx { 0% { background: #ffe14d; transform: scale(2.2); } 100% { background: #fff; transform: scale(1); } }

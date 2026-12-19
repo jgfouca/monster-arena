@@ -66,6 +66,7 @@ export class Game {
     this.projectiles = [];
     this.grenades = [];
     this.fx = [];
+    this.floaters = [];
     this.geoCache = {};
     this.clock = new THREE.Clock();
 
@@ -99,6 +100,8 @@ export class Game {
     for (const f of this.fx) this.scene.remove(f.obj);
     this.enemies = []; this.enemyParts = []; this.projectiles = [];
     this.grenades = []; this.fx = [];
+    for (const f of this.floaters || []) f.el.remove();
+    this.floaters = [];
   }
 
   computeStats() {
@@ -336,7 +339,7 @@ export class Game {
         const mult = head && crit ? C.headshot_crit_multiplier
           : head ? C.headshot_multiplier : crit ? C.crit_multiplier : 1;
         const dmg = d.damage * (1 + this.stats.dmg) * mult;
-        this.damageEnemy(enemy, dmg, head || crit, head && crit);
+        this.damageEnemy(enemy, dmg, { head, crit, pos: hit.point });
       }
     }
     if (g.ammo <= 0) this.startReload();
@@ -405,16 +408,64 @@ export class Game {
     this.enemyParts.push(body, head);
   }
 
-  damageEnemy(e, dmg, strong, ultra) {
+  // opts: { head, crit, pos } - pos is the world point for the damage number.
+  damageEnemy(e, dmg, opts = {}) {
+    const { head = false, crit = false } = opts;
     e.hp -= dmg;
     e.flash = 0.08;
     if (this.stats.lifesteal > 0) this.healPlayer(dmg * this.stats.lifesteal, true);
     const hm = $('hitmarker');
-    hm.classList.toggle('strong', !!strong);
-    hm.classList.toggle('ultra', !!ultra);
+    hm.classList.toggle('strong', head || crit);
+    hm.classList.toggle('ultra', head && crit);
     hm.classList.remove('show'); void hm.offsetWidth; hm.classList.add('show');
+    if (crit) {
+      const ch = $('crosshair');
+      ch.classList.remove('crit'); void ch.offsetWidth; ch.classList.add('crit');
+    }
+    this.showDamage(e, dmg, opts);
     if (e.hp <= 0) this.killEnemy(e);
+    else if (crit) sfx.crit();
     else sfx.hit();
+  }
+
+  // Floating damage numbers. Crits/headshots get big, loud text; plain hits on
+  // the same enemy within a moment (shotgun pellets) merge into one number.
+  showDamage(e, dmg, { head = false, crit = false, pos } = {}) {
+    const kind = head && crit ? 'both' : crit ? 'crit' : head ? 'head' : 'plain';
+    const label = (k, n) => ({
+      both: `HEADSHOT CRIT! ${n}`, crit: `CRIT! ${n}`, head: `HEADSHOT ${n}`, plain: `${n}`,
+    }[k]);
+    if (kind === 'plain' && e.plainFloat && e.plainFloat.age < 0.25 && !e.plainFloat.dead) {
+      const f = e.plainFloat;
+      f.dmg += dmg;
+      f.el.textContent = label('plain', Math.round(f.dmg));
+      return;
+    }
+    const el = document.createElement('div');
+    el.className = `floater ${kind}`;
+    el.textContent = label(kind, Math.round(dmg));
+    $('floaters').appendChild(el);
+    const p = (pos ? pos.clone() : new THREE.Vector3(e.pos.x, e.def.height, e.pos.z));
+    p.x += rand(-0.3, 0.3); p.z += rand(-0.3, 0.3);
+    const f = { el, pos: p, age: 0, kind, dmg };
+    this.floaters.push(f);
+    if (kind === 'plain') e.plainFloat = f;
+    if (this.floaters.length > 60) { this.floaters.shift().el.remove(); }
+  }
+
+  updateFloaters(dt) {
+    const w = innerWidth, h = innerHeight;
+    for (const f of this.floaters) {
+      f.age += dt;
+      f.pos.y += dt * (f.kind === 'plain' ? 1.0 : 1.6);
+      const v = f.pos.clone().project(this.camera);
+      if (f.age > 1.1 || v.z > 1) { f.dead = true; f.el.remove(); continue; }
+      const pop = f.kind === 'plain' ? 1 : 1 + 0.8 * Math.max(0, 1 - f.age / 0.18);
+      const fade = f.age > 0.7 ? 1 - (f.age - 0.7) / 0.4 : 1;
+      f.el.style.opacity = fade;
+      f.el.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px, ${(-v.y * 0.5 + 0.5) * h}px) translate(-50%, -50%) scale(${pop})`;
+    }
+    this.floaters = this.floaters.filter((f) => !f.dead);
   }
 
   killEnemy(e) {
@@ -630,7 +681,9 @@ export class Game {
       const d = Math.hypot(e.pos.x - c.x, e.pos.z - c.z, Math.max(0, c.y - e.def.height));
       if (d < radius + e.def.radius) {
         const bossMult = e.def.boss ? (g.it.boss_multiplier ?? 1) : 1;
-        this.damageEnemy(e, bossMult * power * (1 - 0.6 * clamp(d / radius, 0, 1)) * (1 + this.stats.dmg) * (1 + this.stats.explosive), false);
+        this.damageEnemy(e, bossMult * power * (1 - 0.6 * clamp(d / radius, 0, 1)) * (1 + this.stats.dmg) * (1 + this.stats.explosive), {
+          pos: new THREE.Vector3(e.pos.x, e.def.height + 0.3, e.pos.z),
+        });
       }
     }
     const P = this.player.pos;
@@ -708,6 +761,8 @@ export class Game {
     this.camera.position.set(this.player.pos.x, this.player.pos.y + EYE, this.player.pos.z);
     this.camera.rotation.set(this.player.pitch, this.player.yaw, 0);
     this.gunMesh.position.lerp(this.gunBase, Math.min(1, dt * 14));
+    this.camera.updateMatrixWorld();
+    this.updateFloaters(dt);
     this.renderer.render(this.scene, this.camera);
   }
 
