@@ -100,6 +100,27 @@ export class Shop {
     return Math.round(u.base_price * (1 + sh.upgrade_price_growth * lvl) * (1 + sh.price_growth_per_level * this.g.level));
   }
 
+  armorUpgradePrice(key, armorId) {
+    const u = this.g.data.armorUpgrades[key], sh = this.g.data.shop;
+    const lvl = (this.g.armorUpgrades[armorId] || {})[key] || 0;
+    return Math.round(u.base_price * (1 + sh.upgrade_price_growth * lvl) * (1 + sh.price_growth_per_level * this.g.level));
+  }
+
+  armorUpgradeHtml() {
+    const g = this.g, armorId = g.loadout.armor;
+    if (!armorId) return '<h2>Armor upgrades</h2><p class="hint">Equip an armor piece to upgrade it.</p>';
+    const armor = g.itemById[armorId];
+    const total = g.upgradeLevels(armorId);
+    const cards = Object.entries(g.data.armorUpgrades).map(([key, u]) => {
+      const lvl = (g.armorUpgrades[armorId] || {})[key] || 0;
+      const cost = this.armorUpgradePrice(key, armorId);
+      const eff = STAT_TEXT[u.stat](+u.per_level.toFixed(3));
+      return `<div class="card upg"><h3>${u.name}</h3><div class="rar">Level ${lvl}</div><ul><li>${eff} per level</li></ul>
+        <button data-act="armor_upgrade" data-id="${key}" ${g.money < cost ? 'disabled' : ''}>Upgrade $${cost}</button></div>`;
+    }).join('');
+    return `<h2>Armor upgrades <small>${armor.name} · ${total} upgrade${total === 1 ? '' : 's'} · no limit</small></h2><div class="cards upgrades">${cards}</div>`;
+  }
+
   upgradeHtml() {
     const g = this.g, gunId = g.loadout.gun, gun = g.itemById[gunId];
     const total = g.upgradeLevels(gunId);
@@ -117,6 +138,18 @@ export class Shop {
   act(act, id) {
     const g = this.g, it = g.itemById[id];
     const sh = g.data.shop;
+    if (act === 'armor_upgrade') {
+      const armorId = g.loadout.armor;
+      if (!armorId || !g.data.armorUpgrades[id]) return;
+      const cost = this.armorUpgradePrice(id, armorId);
+      if (g.money < cost) return;
+      g.money -= cost;
+      const up = (g.armorUpgrades[armorId] ||= {});
+      up[id] = (up[id] || 0) + 1;
+      sfx.buy();
+      this.render();
+      return;
+    }
     if (act === 'upgrade') {
       const gunId = g.loadout.gun, cost = this.upgradePrice(id, gunId);
       if (!g.data.upgrades[id] || g.money < cost) return;
@@ -141,19 +174,20 @@ export class Shop {
         offer.sold = true;
       } else {
         g.owned.add(id);
-        g.loadout[it.slot] = id; // auto-equip
+        g.equip(id); // auto-equip if a slot is free
         offer.sold = true;
       }
       g.money -= cost;
       sfx.buy();
     } else if (act === 'equip') {
-      g.loadout[it.slot] = id;
+      g.equip(id);
     } else if (act === 'unequip') {
-      if (it.slot !== 'gun') g.loadout[it.slot] = null;
+      g.unequip(id);
     } else if (act === 'sell') {
-      if (Object.values(g.loadout).includes(id)) return;
+      if (g.isEquipped(id)) return;
       g.owned.delete(id);
       delete g.gunUpgrades[id];
+      delete g.armorUpgrades[id];
       g.money += Math.round(this.price(it) * sh.sell_fraction);
       sfx.buy();
     } else if (act === 'reroll') {
@@ -186,16 +220,22 @@ export class Shop {
   loadoutHtml() {
     const g = this.g;
     const stats = g.computeStats();
+    const eqHtml = (id) => {
+      const eq = g.itemById[id];
+      return `<div class="eq ${eq.rarity}"><b>${eq.name}${g.upgradeLevels(id) ? ` (+${g.upgradeLevels(id)})` : ''}</b><br><small>${describe(eq.gun ? { ...eq, gun: g.effectiveGun(id) } : eq).join(' · ')}</small>
+        ${eq.slot !== 'gun' ? `<button data-act="unequip" data-id="${id}">Remove</button>` : ''}</div>`;
+    };
     const rows = SLOTS.map((slot) => {
-      const eq = g.loadout[slot] && g.itemById[g.loadout[slot]];
-      const spare = [...g.owned].map((id) => g.itemById[id])
-        .filter((it) => it.slot === slot && it.id !== g.loadout[slot]);
+      const cur = g.loadout[slot];
+      const worn = Array.isArray(cur) ? cur : [cur];
+      const full = Array.isArray(cur) && !cur.includes(null);
+      const wornHtml = worn.map((id) => (id ? eqHtml(id) : '<div class="eq none"><i>empty</i></div>')).join('');
+      const spare = [...g.owned].map((id) => g.itemById[id]).filter((it) => it.slot === slot && !g.isEquipped(it.id));
       const spareHtml = spare.map((it) => `<div class="spare">${it.name}
-        <button data-act="equip" data-id="${it.id}">Equip</button>
+        <button data-act="equip" data-id="${it.id}" ${full ? 'disabled title="All slots full - remove one first"' : ''}>Equip</button>
         <button data-act="sell" data-id="${it.id}" ${it.price ? '' : 'disabled'}>Sell $${Math.round(this.price(it) * g.data.shop.sell_fraction)}</button></div>`).join('');
-      return `<div class="lrow"><div class="slot">${slot}</div>
-        <div class="eq ${eq ? eq.rarity : 'none'}">${eq ? `<b>${eq.name}${eq.gun && g.upgradeLevels(eq.id) ? ` (+${g.upgradeLevels(eq.id)})` : ''}</b><br><small>${describe(eq.gun ? { ...eq, gun: g.effectiveGun(eq.id) } : eq).join(' · ')}</small>` : '<i>empty</i>'}
-        ${eq && slot !== 'gun' ? `<button data-act="unequip" data-id="${eq.id}">Remove</button>` : ''}</div>${spareHtml}</div>`;
+      const count = Array.isArray(cur) ? ` (${cur.filter(Boolean).length}/${cur.length})` : '';
+      return `<div class="lrow"><div class="slot">${slot}${count}</div>${wornHtml}${spareHtml}</div>`;
     }).join('');
     const relicList = [...g.relics].map((id) => `<div class="eq ${g.itemById[id].rarity}"><b>${g.itemById[id].name}</b><br><small>${describe(g.itemById[id]).join(' · ')}</small></div>`).join('') || '<div class="eq none"><i>none yet</i></div>';
     const utils = Object.entries(g.utilities).map(([id, n]) => `${g.itemById[id].name} x${n}/${g.utilCapFor(g.itemById[id])}`).join(', ') || 'none';
@@ -220,6 +260,7 @@ export class Shop {
         <section class="right">
           <h2>Shop <button data-act="reroll" ${g.money < cost ? 'disabled' : ''}>Reroll $${cost}</button></h2>
           ${this.upgradeHtml()}
+          ${this.armorUpgradeHtml()}
           <h2>Random offers</h2>
           <div class="cards">${this.offers.map((o) => this.card(o)).join('')}</div>
           <button class="go" data-act="next">Start round ${g.level + 1} ▶</button>

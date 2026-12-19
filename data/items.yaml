@@ -26,6 +26,7 @@ economy:
 
 shop:
   offers: 6
+  slot_counts: { ring: 5, amulet: 2 }   # how many of each gear slot can be worn (default 1)
   upgrade_price_growth: 0.35   # each level already bought adds this fraction of base_price
   reroll_cost: 40
   reroll_increase: 20
@@ -51,6 +52,15 @@ upgrades:
   reload:    { name: Reload Speed,  per_level: 0.08, base_price: 50 }
   accuracy:  { name: Accuracy,      per_level: 0.08, base_price: 50 }
   ammo:      { name: Reserve Ammo,  per_level: 0.10, base_price: 40 }
+
+# Armor upgrades: always available for the equipped armor piece, no level cap.
+# Each level adds `per_level` of `stat` (any gear stat above). Same price formula
+# as weapon upgrades. Upgrades stay with that armor piece.
+armor_upgrades:
+  plating:  { name: Plating,   stat: damage_reduction, per_level: 0.02,  base_price: 70 }
+  vitality: { name: Vitality,  stat: max_health,       per_level: 10,    base_price: 60 }
+  regen:    { name: Nanofiber, stat: health_regen,     per_level: 0.3,   base_price: 80 }
+  mobility: { name: Servos,    stat: move_speed,       per_level: 0.015, base_price: 60 }
 
 items:
   # ----- guns ---------------------------------------------------------------
@@ -98,11 +108,18 @@ items:
   - { id: ring_haste, slot: ring, name: Ring of Haste, rarity: rare, price: 280, stats: { fire_rate: 0.12, reload_speed: 0.1 } }
   - { id: ring_blood, slot: ring, name: Bloodstone Ring, rarity: epic, price: 500, stats: { lifesteal: 0.04, kill_heal: 4 } }
 
+  - { id: ring_ember, slot: ring, name: Ember Ring, rarity: common, price: 75, stats: { damage_mult: 0.04, explosive_power: 0.1 } }
+  - { id: ring_stone, slot: ring, name: Stoneskin Ring, rarity: uncommon, price: 135, stats: { damage_reduction: 0.04, max_health: 8 } }
+  - { id: ring_swift, slot: ring, name: Swiftband, rarity: uncommon, price: 130, stats: { move_speed: 0.05, reload_speed: 0.08 } }
+  - { id: ring_scholar, slot: ring, name: Scavenger's Ring, rarity: rare, price: 260, stats: { ammo_mult: 0.25, utility_capacity: 1 } }
+
   # ----- amulets ------------------------------------------------------------
   - { id: amu_charm, slot: amulet, name: Lucky Charm, rarity: common, price: 80, stats: { crit_chance: 0.05, ammo_mult: 0.15 } }
   - { id: amu_ward, slot: amulet, name: Warding Amulet, rarity: uncommon, price: 150, stats: { damage_reduction: 0.07, health_regen: 0.5 } }
   - { id: amu_greed, slot: amulet, name: Amulet of Greed, rarity: rare, price: 300, stats: { money_bonus: 0.2 } }
   - { id: amu_fury, slot: amulet, name: Amulet of Fury, rarity: epic, price: 560, stats: { damage_mult: 0.2, explosive_power: 0.25 } }
+  - { id: amu_hunter, slot: amulet, name: Hunter's Pendant, rarity: uncommon, price: 150, stats: { crit_chance: 0.07, move_speed: 0.04 } }
+  - { id: amu_life, slot: amulet, name: Lifebloom Amulet, rarity: rare, price: 290, stats: { max_health: 35, health_regen: 0.8 } }
 
   # ----- boots --------------------------------------------------------------
   - { id: boots_work, slot: boots, name: Work Boots, rarity: common, price: 70, stats: { move_speed: 0.06 } }

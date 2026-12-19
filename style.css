@@ -68,6 +68,7 @@ tr.tot td { border-top: 1px solid #555; font-weight: bold; }
 .cards.upgrades { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 8px; }
 .card.upg { border-color: #c9a227; } .card.upg .rar { color: #c9a227; }
 h2 small { font-size: 11px; color: #8a93a6; letter-spacing: 0; text-transform: none; margin-left: 8px; }
+.hint { color: #8a93a6; font-size: 12px; margin: 0 0 8px; }
 .card.sold { opacity: .45; }
 .common, .eq.common { border-color: #888; } .uncommon, .eq.uncommon { border-color: #4cc04c; }
 .legendary, .eq.legendary { border-color: #ff9a1f; }

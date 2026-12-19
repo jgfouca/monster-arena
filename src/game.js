@@ -81,9 +81,12 @@ export class Game {
     this.level = 0;
     this.money = this.data.economy.starting_money;
     this.owned = new Set(['pistol']);
+    // Multi-slot gear (rings, amulets) is an array with one entry per slot.
     this.loadout = { gun: 'pistol', belt: null, helmet: null, armor: null, ring: null, amulet: null, boots: null };
+    for (const [slot, n] of Object.entries(this.data.shop.slot_counts || {})) this.loadout[slot] = Array(n).fill(null);
     this.relics = new Set();
     this.gunUpgrades = {}; // gunId -> { upgradeKey: level } (unlimited levels)
+    this.armorUpgrades = {}; // armorId -> { upgradeKey: level } (unlimited levels)
     this.utilities = { util_med: 1, util_frag: 3 };
     this.totalKills = 0;
     this.clearWorld();
@@ -104,8 +107,19 @@ export class Game {
       utilCap: this.data.shop.base_utility_capacity, ammo: 0, regen: 0, lifesteal: 0,
       fireRate: 0, jump: 0, killHeal: 0, explosive: 0, money: 0,
     };
-    for (const id of [...Object.values(this.loadout), ...this.relics]) {
-      const st = id && this.itemById[id].stats;
+    const sources = [...Object.values(this.loadout).flat(), ...this.relics].filter(Boolean)
+      .map((id) => this.itemById[id].stats);
+    // upgrades on the worn armor piece
+    const armorId = this.loadout.armor;
+    if (armorId) {
+      const extra = {};
+      for (const [key, lvl] of Object.entries(this.armorUpgrades[armorId] || {})) {
+        const u = this.data.armorUpgrades[key];
+        if (u) extra[u.stat] = (extra[u.stat] || 0) + u.per_level * lvl;
+      }
+      sources.push(extra);
+    }
+    for (const st of sources) {
       if (!st) continue;
       s.maxHealth += st.max_health || 0;
       s.speed *= 1 + (st.move_speed || 0);
@@ -125,6 +139,31 @@ export class Game {
     }
     s.dr = Math.min(s.dr, 0.75);
     return s;
+  }
+
+  isEquipped(id) {
+    return Object.values(this.loadout).flat().includes(id);
+  }
+
+  // Equip into the item's slot; returns false if a multi-slot group is full.
+  equip(id) {
+    const slot = this.itemById[id].slot, cur = this.loadout[slot];
+    if (Array.isArray(cur)) {
+      if (cur.includes(id)) return true;
+      const i = cur.indexOf(null);
+      if (i < 0) return false;
+      cur[i] = id;
+      return true;
+    }
+    this.loadout[slot] = id;
+    return true;
+  }
+
+  unequip(id) {
+    for (const [slot, cur] of Object.entries(this.loadout)) {
+      if (Array.isArray(cur)) { const i = cur.indexOf(id); if (i >= 0) cur[i] = null; }
+      else if (cur === id && slot !== 'gun') this.loadout[slot] = null;
+    }
   }
 
   // Max stack size for a utility item (item `capacity` overrides the base).
@@ -245,7 +284,8 @@ export class Game {
   }
 
   upgradeLevels(id) {
-    return Object.values(this.gunUpgrades[id] || {}).reduce((a, b) => a + b, 0);
+    const up = this.gunUpgrades[id] || this.armorUpgrades[id] || {};
+    return Object.values(up).reduce((a, b) => a + b, 0);
   }
 
   setupGun() {

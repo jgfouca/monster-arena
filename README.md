@@ -49,7 +49,10 @@ Headshots deal double damage.
 - **Weapon upgrades:** The shop always offers upgrades for the equipped gun
   (damage, fire rate, magazine, reload speed, accuracy, reserve ammo). There is
   no level limit; each level costs more than the last. Upgrades stay with that gun.
-- **Equipment slots:** gun, belt, helmet, armor, ring, amulet and boots, plus
+- **Armor upgrades:** Likewise for the equipped armor piece (plating, vitality,
+  regeneration, mobility), also unlimited and increasingly expensive.
+- **Equipment slots:** gun, belt, helmet, armor and boots, up to 5 rings and
+  2 amulets (`shop.slot_counts` in `data/items.yaml`), plus
   one-time-use utilities (grenades, medpacks, stims). Grenades come in packs of 5
   and stack up to 10 (and deal 3-4x damage to bosses); belts raise utility capacity.
 - **Relics:** Rare shop finds that give permanent bonuses for the rest of the
