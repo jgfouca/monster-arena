@@ -410,6 +410,7 @@ export class Game {
 
   // opts: { head, crit, pos } - pos is the world point for the damage number.
   damageEnemy(e, dmg, opts = {}) {
+    if (e.dead) return; // later pellets / blasts can reach an enemy that already died
     const { head = false, crit = false } = opts;
     e.hp -= dmg;
     e.flash = 0.08;
@@ -469,6 +470,8 @@ export class Game {
   }
 
   killEnemy(e) {
+    if (e.dead) return;
+    e.dead = true;
     sfx.kill();
     this.kills++; this.totalKills++;
     this.scene.remove(e.group);
@@ -755,14 +758,26 @@ export class Game {
   }
 
   // ----------------------------------------------------------------- loop
+  // three.js stops its animation loop for good if a frame throws, which looks like
+  // a freeze. Catch errors per step so the game keeps rendering, and surface them.
+  reportError(err) {
+    console.error(err);
+    const msg = String(err && err.message || err);
+    if (msg === this.lastError) return;
+    this.lastError = msg;
+    this.banner(`Error: ${msg}`, 6000);
+  }
+
   frame() {
     const dt = Math.min(this.clock.getDelta(), 0.05);
-    if (this.state === 'countdown' || this.state === 'playing') this.update(dt);
+    try {
+      if (this.state === 'countdown' || this.state === 'playing') this.update(dt);
+    } catch (err) { this.reportError(err); }
     this.camera.position.set(this.player.pos.x, this.player.pos.y + EYE, this.player.pos.z);
     this.camera.rotation.set(this.player.pitch, this.player.yaw, 0);
     this.gunMesh.position.lerp(this.gunBase, Math.min(1, dt * 14));
     this.camera.updateMatrixWorld();
-    this.updateFloaters(dt);
+    try { this.updateFloaters(dt); } catch (err) { this.reportError(err); }
     this.renderer.render(this.scene, this.camera);
   }
 
