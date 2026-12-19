@@ -101,7 +101,7 @@ items:
   # ----- amulets ------------------------------------------------------------
   - { id: amu_charm, slot: amulet, name: Lucky Charm, rarity: common, price: 80, stats: { crit_chance: 0.05, ammo_mult: 0.15 } }
   - { id: amu_ward, slot: amulet, name: Warding Amulet, rarity: uncommon, price: 150, stats: { damage_reduction: 0.07, health_regen: 0.5 } }
-  - { id: amu_greed, slot: amulet, name: Amulet of Greed, rarity: rare, price: 300, stats: { money_bonus: 0.15 } }
+  - { id: amu_greed, slot: amulet, name: Amulet of Greed, rarity: rare, price: 300, stats: { money_bonus: 0.2 } }
   - { id: amu_fury, slot: amulet, name: Amulet of Fury, rarity: epic, price: 560, stats: { damage_mult: 0.2, explosive_power: 0.25 } }
 
   # ----- boots --------------------------------------------------------------
@@ -113,7 +113,7 @@ items:
   # ----- relics (permanent, unlimited, rare) --------------------------------
   - { id: relic_heart, slot: relic, name: Heart of the Arena, rarity: rare, price: 260, stats: { max_health: 25 } }
   - { id: relic_eye, slot: relic, name: Hawk's Eye, rarity: rare, price: 280, stats: { crit_chance: 0.06 } }
-  - { id: relic_coin, slot: relic, name: Golden Skull, rarity: rare, price: 300, stats: { money_bonus: 0.1 } }
+  - { id: relic_coin, slot: relic, name: Golden Skull, rarity: rare, price: 300, stats: { money_bonus: 0.25 } }
   - { id: relic_pack, slot: relic, name: Endless Satchel, rarity: rare, price: 270, stats: { utility_capacity: 1, ammo_mult: 0.15 } }
   - { id: relic_fang, slot: relic, name: Wolf Fang, rarity: epic, price: 480, stats: { damage_mult: 0.1, move_speed: 0.04 } }
   - { id: relic_scale, slot: relic, name: Dragon Scale, rarity: epic, price: 500, stats: { damage_reduction: 0.06, health_regen: 0.5 } }
