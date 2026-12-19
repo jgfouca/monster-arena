@@ -70,6 +70,10 @@ tr.tot td { border-top: 1px solid #555; font-weight: bold; }
 .card.upg { border-color: #c9a227; } .card.upg .rar { color: #c9a227; }
 h2 small { font-size: 11px; color: #8a93a6; letter-spacing: 0; text-transform: none; margin-left: 8px; }
 .hint { color: #8a93a6; font-size: 12px; margin: 0 0 8px; }
+.card button.hold { margin-top: 6px; background: #3a4152; font-size: 11px; padding: 5px 6px; }
+.card button.hold:hover:not(:disabled) { background: #55607a; }
+.card button.hold.on { background: #8a6d12; color: #fff; }
+.card.held { box-shadow: 0 0 10px rgba(255,211,77,.55); }
 .card.sold { opacity: .45; }
 .common, .eq.common { border-color: #888; } .uncommon, .eq.uncommon { border-color: #4cc04c; }
 .legendary, .eq.legendary { border-color: #ff9a1f; }
@@ -77,6 +81,7 @@ h2 small { font-size: 11px; color: #8a93a6; letter-spacing: 0; text-transform: n
 .rare, .eq.rare { border-color: #4a90e2; } .epic, .eq.epic { border-color: #b05be8; }
 .card.common .rar { color: #aaa; } .card.uncommon .rar { color: #4cc04c; }
 .card.rare .rar { color: #4a90e2; } .card.epic .rar { color: #b05be8; }
+#shop.locked button { pointer-events: none; opacity: .55; }
 button.go { margin-top: 18px; width: 100%; font-size: 22px; padding: 14px; background: #2e9c3f; }
 button.go:hover { background: #3fbf54 !important; }
 

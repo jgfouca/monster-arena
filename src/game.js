@@ -86,6 +86,7 @@ export class Game {
     this.loadout = { gun: 'pistol', belt: null, helmet: null, armor: null, ring: null, amulet: null, boots: null };
     for (const [slot, n] of Object.entries(this.data.shop.slot_counts || {})) this.loadout[slot] = Array(n).fill(null);
     this.relics = new Set();
+    if (this.shop) this.shop.carry = []; // held shop offers don't survive a new run
     this.gunUpgrades = {}; // gunId -> { upgradeKey: level } (unlimited levels)
     this.armorUpgrades = {}; // armorId -> { upgradeKey: level } (unlimited levels)
     this.utilities = { util_med: 1, util_frag: 3 };
@@ -266,6 +267,7 @@ export class Game {
       `<p>You reached <b>round ${this.level}</b> with ${this.totalKills} total kills.</p>`,
       'Try again',
       () => { this.resetRun(); this.startRound(); },
+      1200, // brief lockout so a fire-click doesn't instantly restart
     );
   }
 
@@ -872,11 +874,16 @@ export class Game {
     if (html !== this._utilHtml) { $('utils').innerHTML = html; this._utilHtml = html; }
   }
 
-  showOverlay(title, body, buttonText, onClick) {
+  showOverlay(title, body, buttonText, onClick, lockMs = 0) {
     const o = $('overlay');
     o.hidden = false;
     o.innerHTML = `<div class="panel"><h1>${title}</h1>${body}<button id="overlay-btn">${buttonText}</button></div>`;
-    $('overlay-btn').onclick = onClick;
+    const btn = $('overlay-btn');
+    btn.onclick = onClick;
+    if (lockMs > 0) {
+      btn.disabled = true;
+      setTimeout(() => { btn.disabled = false; }, lockMs);
+    }
   }
 
   lock() {

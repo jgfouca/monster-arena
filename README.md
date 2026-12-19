@@ -45,7 +45,9 @@ Headshots and crits each deal double damage; a shot that is both deals 5x
 - **Rewards:** After each round you are paid for clearing it, for finishing
   quickly (against a par time), for taking little damage, and per kill.
 - **Shop:** Eight random offers (always at least one utility) with rarer items
-  becoming more likely at higher levels. You can reroll, equip, remove and sell
+  becoming more likely at higher levels. You can pay $50 to hold an offer
+  for the next round (it survives rerolls; release it before leaving for a
+  refund), reroll, equip, remove and sell
   any gear you own, equipped or not (selling returns half the price; upgrades on
   a sold item are lost, and you must always keep at least one gun).
 - **Weapon upgrades:** The shop always offers upgrades for the equipped gun

@@ -44,6 +44,7 @@ export class Shop {
     this.el = $('shop');
     this.el.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-act]');
+      if (performance.now() < (this.lockUntil || 0)) return;
       if (btn && !btn.disabled) this.act(btn.dataset.act, btn.dataset.id);
     });
   }
@@ -55,18 +56,29 @@ export class Shop {
   open(summary) {
     this.summary = summary;
     this.rerolls = 0;
-    this.roll();
+    // offers the player paid to hold last round come back first
+    const kept = (this.carry || []).map((id) => this.g.itemById[id]).filter((it) => it
+      && !(it.slot === 'relic' ? this.g.relics.has(it.id) : it.slot !== 'utility' && this.g.owned.has(it.id)))
+      .map((it) => ({ it, sold: false, held: false, carried: true }));
+    this.carry = [];
+    this.roll(kept);
     this.render();
     this.el.hidden = false;
+    // Ignore clicks briefly so frantic firing at the end of a round can't hit a shop button.
+    this.lockUntil = performance.now() + 1000;
+    this.el.classList.add('locked');
+    clearTimeout(this.lockT);
+    this.lockT = setTimeout(() => this.el.classList.remove('locked'), 1000);
   }
 
-  roll() {
+  // keptOffers: existing offer objects to keep in place; the rest are rolled fresh.
+  roll(keptOffers = []) {
     const { shop, items } = this.g.data;
     const L = this.g.level;
     const weightOf = (it) => shop.rarity_weights[it.rarity] * (1 + (shop.rarity_level_boost[it.rarity] || 0) * L);
     const candidates = items.filter((it) => !it.starter && it.price > 0 && it.slot !== 'relic' && !(it.slot !== 'utility' && this.g.owned.has(it.id)));
     const relicPool = items.filter((it) => it.slot === 'relic' && !this.g.relics.has(it.id));
-    const picks = [];
+    const picks = keptOffers.map((o) => o.it);
     const draw = (pool) => {
       const total = pool.reduce((a, it) => a + weightOf(it), 0);
       let r = Math.random() * total;
@@ -77,12 +89,14 @@ export class Shop {
       const avail = pool.filter((it) => !picks.includes(it));
       if (avail.length) picks.push(draw(avail));
     };
-    take(candidates.filter((it) => it.slot === 'utility')); // always at least one utility
+    const hasUtil = picks.some((it) => it.slot === 'utility');
+    if (!hasUtil) take(candidates.filter((it) => it.slot === 'utility')); // always at least one utility
     while (picks.length < shop.offers && picks.length < candidates.length) take(candidates);
     // rare chance for non-utility offers to become a relic
     const relicChance = Math.min(0.4, shop.relic_chance * (1 + shop.relic_level_boost * L));
-    const usedRelics = [];
-    for (let i = 1; i < picks.length; i++) {
+    const usedRelics = picks.filter((it) => it.slot === 'relic');
+    // never swap kept offers or the guaranteed utility
+    for (let i = keptOffers.length + (hasUtil ? 0 : 1); i < picks.length; i++) {
       const pool = relicPool.filter((r) => !usedRelics.includes(r));
       if (!pool.length || Math.random() >= relicChance) continue;
       const total = pool.reduce((a, r) => a + shop.relic_weights[r.rarity], 0);
@@ -91,7 +105,7 @@ export class Shop {
       usedRelics.push(pick);
       picks[i] = pick;
     }
-    this.offers = picks.map((it) => ({ it, sold: false }));
+    this.offers = [...keptOffers, ...picks.slice(keptOffers.length).map((it) => ({ it, sold: false, held: false }))];
   }
 
   sellValue(it) {
@@ -207,8 +221,15 @@ export class Shop {
       if (g.money < cost) return;
       g.money -= cost;
       this.rerolls++;
-      this.roll();
+      this.roll(this.offers.filter((o) => o.held && !o.sold)); // held offers survive rerolls
+    } else if (act === 'hold') {
+      const o = this.offers.find((x) => x.it.id === id);
+      if (!o || o.sold) return;
+      if (o.held) { o.held = false; g.money += sh.hold_cost; } // release = refund
+      else { if (g.money < sh.hold_cost) return; g.money -= sh.hold_cost; o.held = true; }
+      sfx.buy();
     } else if (act === 'next') {
+      this.carry = this.offers.filter((o) => o.held && !o.sold).map((o) => o.it.id);
       this.el.hidden = true;
       g.startRound();
       return;
@@ -218,15 +239,16 @@ export class Shop {
 
   card(o) {
     const g = this.g, it = o.it;
-    const cost = this.price(it);
+    const cost = this.price(it), hold = g.data.shop.hold_cost;
     let label = `Buy $${cost}`, disabled = g.money < cost;
     if (o.sold) { label = 'SOLD'; disabled = true; }
     else if (it.slot === 'utility' && (g.utilities[it.id] || 0) >= g.utilCapFor(it)) { label = 'FULL'; disabled = true; }
     const lines = describe(it).map((l) => `<li>${l}</li>`).join('');
-    return `<div class="card ${it.rarity}${o.sold ? ' sold' : ''}">
-      <div class="slot">${it.slot === 'relic' ? 'relic · permanent' : it.slot}</div><h3>${it.name}</h3><div class="rar">${it.rarity}</div>
+    return `<div class="card ${it.rarity}${o.sold ? ' sold' : ''}${o.held ? ' held' : ''}">
+      <div class="slot">${it.slot === 'relic' ? 'relic · permanent' : it.slot}${o.carried ? ' · held from last round' : ''}</div><h3>${it.name}</h3><div class="rar">${it.rarity}</div>
       <ul>${lines}</ul>
-      <button data-act="buy" data-id="${it.id}" ${disabled ? 'disabled' : ''}>${label}</button></div>`;
+      <button data-act="buy" data-id="${it.id}" ${disabled ? 'disabled' : ''}>${label}</button>
+      <button class="hold ${o.held ? 'on' : ''}" data-act="hold" data-id="${it.id}" ${o.sold || (!o.held && g.money < hold) ? 'disabled' : ''}>${o.held ? `Held for next round (refund $${hold})` : `Hold for next round $${hold}`}</button></div>`;
   }
 
   loadoutHtml() {

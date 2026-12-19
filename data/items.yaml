@@ -33,6 +33,7 @@ economy:
 
 shop:
   offers: 8
+  hold_cost: 50                # pay this to keep an offer in the shop for the next round
   slot_counts: { ring: 5, amulet: 2 }   # how many of each gear slot can be worn (default 1)
   upgrade_price_growth: 0.35   # each level already bought adds this fraction of base_price
   reroll_cost: 40
