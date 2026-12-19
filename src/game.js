@@ -81,7 +81,8 @@ export class Game {
     this.level = 0;
     this.money = this.data.economy.starting_money;
     this.owned = new Set(['pistol']);
-    this.loadout = { gun: 'pistol', belt: null, helmet: null, armor: null };
+    this.loadout = { gun: 'pistol', belt: null, helmet: null, armor: null, ring: null, amulet: null, boots: null };
+    this.relics = new Set();
     this.utilities = { util_med: 1, util_frag: 1 };
     this.totalKills = 0;
     this.clearWorld();
@@ -100,8 +101,9 @@ export class Game {
     const s = {
       maxHealth: 100, speed: 7, dr: 0, reload: 0, dmg: 0, crit: 0,
       utilCap: this.data.shop.base_utility_capacity, ammo: 0, regen: 0, lifesteal: 0,
+      fireRate: 0, jump: 0, killHeal: 0, explosive: 0, money: 0,
     };
-    for (const id of Object.values(this.loadout)) {
+    for (const id of [...Object.values(this.loadout), ...this.relics]) {
       const st = id && this.itemById[id].stats;
       if (!st) continue;
       s.maxHealth += st.max_health || 0;
@@ -114,6 +116,11 @@ export class Game {
       s.ammo += st.ammo_mult || 0;
       s.regen += st.health_regen || 0;
       s.lifesteal += st.lifesteal || 0;
+      s.fireRate += st.fire_rate || 0;
+      s.jump += st.jump_boost || 0;
+      s.killHeal += st.kill_heal || 0;
+      s.explosive += st.explosive_power || 0;
+      s.money += st.money_bonus || 0;
     }
     s.dr = Math.min(s.dr, 0.75);
     return s;
@@ -186,6 +193,10 @@ export class Game {
       { label: `Damage taken (${Math.round(this.damageTaken)})`, amount: Math.round((eco.no_damage_bonus.base + eco.no_damage_bonus.per_level * L) * dmgRatio) },
       { label: `Kills (${this.kills})`, amount: Math.round((eco.kill_bonus.base + eco.kill_bonus.per_level * L) * this.kills) },
     ];
+    if (this.stats.money > 0) {
+      const base = lines.reduce((a, l) => a + l.amount, 0);
+      lines.push({ label: `Gear bonus (+${Math.round(this.stats.money * 100)}%)`, amount: Math.round(base * this.stats.money) });
+    }
     const total = lines.reduce((a, l) => a + l.amount, 0);
     this.money += total;
     this.state = 'shop';
@@ -232,7 +243,7 @@ export class Game {
     this.shotSinceDown = true;
     g.ammo -= 1;
     const stim = this.buffT > 0 ? 1.5 : 1;
-    g.cd = 1 / (d.fire_rate * stim);
+    g.cd = 1 / (d.fire_rate * stim * (1 + this.stats.fireRate));
     sfx.shoot(d.pellets > 1 ? 2 : d.damage > 50 ? 1.6 : 1);
     this.gunMesh.position.z += 0.08;
     this.player.pitch += 0.004 + (d.damage > 50 ? 0.012 : 0);
@@ -343,6 +354,7 @@ export class Game {
     this.enemyParts = this.enemyParts.filter((p) => p.userData.enemy !== e);
     const g = this.gun;
     if (isFinite(g.reserve)) g.reserve += Math.max(1, Math.round(g.def.mag * 0.12));
+    if (this.stats.killHeal > 0) this.healPlayer(this.stats.killHeal, true);
     this.spawnBurst(e.pos, e.def.color, 0.5);
   }
 
@@ -545,7 +557,7 @@ export class Game {
     for (const e of [...this.enemies]) {
       const d = Math.hypot(e.pos.x - c.x, e.pos.z - c.z, Math.max(0, c.y - e.def.height));
       if (d < radius + e.def.radius) {
-        this.damageEnemy(e, power * (1 - 0.6 * clamp(d / radius, 0, 1)) * (1 + this.stats.dmg), false);
+        this.damageEnemy(e, power * (1 - 0.6 * clamp(d / radius, 0, 1)) * (1 + this.stats.dmg) * (1 + this.stats.explosive), false);
       }
     }
     const P = this.player.pos;
@@ -600,7 +612,7 @@ export class Game {
     P.pos.z += P.vel.z * dt;
     resolveHorizontal(P.pos, PLAYER_RADIUS, P.pos.y, PLAYER_HEIGHT, this.colliders);
 
-    if (k.has('Space') && P.onGround) { P.vy = JUMP_V; P.onGround = false; }
+    if (k.has('Space') && P.onGround) { P.vy = JUMP_V * (1 + this.stats.jump); P.onGround = false; }
     P.vy -= GRAVITY * dt;
     const prevFeet = P.pos.y;
     P.pos.y += P.vy * dt;

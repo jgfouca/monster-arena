@@ -67,6 +67,8 @@ tr.tot td { border-top: 1px solid #555; font-weight: bold; }
 .card .rar { font-size: 11px; text-transform: uppercase; margin-top: 2px; }
 .card.sold { opacity: .45; }
 .common, .eq.common { border-color: #888; } .uncommon, .eq.uncommon { border-color: #4cc04c; }
+.legendary, .eq.legendary { border-color: #ff9a1f; }
+.card.legendary .rar { color: #ff9a1f; } .card.legendary { box-shadow: 0 0 12px rgba(255,154,31,.4); }
 .rare, .eq.rare { border-color: #4a90e2; } .epic, .eq.epic { border-color: #b05be8; }
 .card.common .rar { color: #aaa; } .card.uncommon .rar { color: #4cc04c; }
 .card.rare .rar { color: #4a90e2; } .card.epic .rar { color: #b05be8; }

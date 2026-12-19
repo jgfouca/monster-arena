@@ -13,8 +13,13 @@ const STAT_TEXT = {
   ammo_mult: (v) => `${pct(v)} reserve ammo`,
   health_regen: (v) => `+${v} HP/s regen`,
   lifesteal: (v) => `${Math.round(v * 100)}% lifesteal`,
+  fire_rate: (v) => `${pct(v)} fire rate`,
+  jump_boost: (v) => `${pct(v)} jump height`,
+  kill_heal: (v) => `+${v} HP per kill`,
+  explosive_power: (v) => `${pct(v)} explosive damage`,
+  money_bonus: (v) => `${pct(v)} round pay`,
 };
-const SLOTS = ['gun', 'belt', 'helmet', 'armor'];
+const SLOTS = ['gun', 'belt', 'helmet', 'armor', 'ring', 'amulet', 'boots'];
 
 function describe(it) {
   if (it.gun) {
@@ -56,7 +61,8 @@ export class Shop {
     const { shop, items } = this.g.data;
     const L = this.g.level;
     const weightOf = (it) => shop.rarity_weights[it.rarity] * (1 + (shop.rarity_level_boost[it.rarity] || 0) * L);
-    const candidates = items.filter((it) => it.price > 0 && !(it.slot !== 'utility' && this.g.owned.has(it.id)));
+    const candidates = items.filter((it) => it.price > 0 && it.slot !== 'relic' && !(it.slot !== 'utility' && this.g.owned.has(it.id)));
+    const relicPool = items.filter((it) => it.slot === 'relic' && !this.g.relics.has(it.id));
     const picks = [];
     const draw = (pool) => {
       const total = pool.reduce((a, it) => a + weightOf(it), 0);
@@ -70,6 +76,18 @@ export class Shop {
     };
     take(candidates.filter((it) => it.slot === 'utility')); // always at least one utility
     while (picks.length < shop.offers && picks.length < candidates.length) take(candidates);
+    // rare chance for non-utility offers to become a relic
+    const relicChance = Math.min(0.4, shop.relic_chance * (1 + shop.relic_level_boost * L));
+    const usedRelics = [];
+    for (let i = 1; i < picks.length; i++) {
+      const pool = relicPool.filter((r) => !usedRelics.includes(r));
+      if (!pool.length || Math.random() >= relicChance) continue;
+      const total = pool.reduce((a, r) => a + shop.relic_weights[r.rarity], 0);
+      let x = Math.random() * total, pick = pool[0];
+      for (const r of pool) { x -= shop.relic_weights[r.rarity]; if (x <= 0) { pick = r; break; } }
+      usedRelics.push(pick);
+      picks[i] = pick;
+    }
     this.offers = picks.map((it) => ({ it, sold: false }));
   }
 
@@ -85,6 +103,9 @@ export class Shop {
         const cap = g.computeStats().utilCap;
         if (have >= cap) return;
         g.utilities[id] = Math.min(cap, have + it.quantity);
+      } else if (it.slot === 'relic') {
+        g.relics.add(id);
+        offer.sold = true;
       } else {
         g.owned.add(id);
         g.loadout[it.slot] = id; // auto-equip
@@ -123,7 +144,7 @@ export class Shop {
     else if (it.slot === 'utility' && (g.utilities[it.id] || 0) >= g.computeStats().utilCap) { label = 'FULL'; disabled = true; }
     const lines = describe(it).map((l) => `<li>${l}</li>`).join('');
     return `<div class="card ${it.rarity}${o.sold ? ' sold' : ''}">
-      <div class="slot">${it.slot}</div><h3>${it.name}</h3><div class="rar">${it.rarity}</div>
+      <div class="slot">${it.slot === 'relic' ? 'relic · permanent' : it.slot}</div><h3>${it.name}</h3><div class="rar">${it.rarity}</div>
       <ul>${lines}</ul>
       <button data-act="buy" data-id="${it.id}" ${disabled ? 'disabled' : ''}>${label}</button></div>`;
   }
@@ -142,8 +163,10 @@ export class Shop {
         <div class="eq ${eq ? eq.rarity : 'none'}">${eq ? `<b>${eq.name}</b><br><small>${describe(eq).join(' · ')}</small>` : '<i>empty</i>'}
         ${eq && slot !== 'gun' ? `<button data-act="unequip" data-id="${eq.id}">Remove</button>` : ''}</div>${spareHtml}</div>`;
     }).join('');
+    const relicList = [...g.relics].map((id) => `<div class="eq ${g.itemById[id].rarity}"><b>${g.itemById[id].name}</b><br><small>${describe(g.itemById[id]).join(' · ')}</small></div>`).join('') || '<div class="eq none"><i>none yet</i></div>';
     const utils = Object.entries(g.utilities).map(([id, n]) => `${g.itemById[id].name} x${n}`).join(', ') || 'none';
     return `${rows}
+      <div class="lrow"><div class="slot">relics (permanent, ${g.relics.size})</div>${relicList}</div>
       <div class="lrow"><div class="slot">utility</div><div class="eq">${utils} <small>(cap ${stats.utilCap} each)</small></div></div>
       <div class="sum">HP ${stats.maxHealth} · Armor ${Math.round(stats.dr * 100)}% · Speed ${stats.speed.toFixed(1)} · Dmg ${pct(stats.dmg)} · Crit ${Math.round(stats.crit * 100)}%</div>`;
   }

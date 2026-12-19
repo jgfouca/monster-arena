@@ -1,11 +1,13 @@
 # ---------------------------------------------------------------------------
 # Shop items, economy and shop settings.
 #
-# slot: gun | belt | helmet | armor | utility
+# slot: gun | belt | helmet | armor | ring | amulet | boots | utility | relic
+#   relic = permanent bonus: unlimited, never equipped/sold, each one only once
 # stats (gear):
 #   max_health, damage_reduction (fraction), move_speed (fraction), reload_speed,
 #   damage_mult, crit_chance, utility_capacity, ammo_mult, health_regen (hp/s),
-#   lifesteal (fraction of damage dealt)
+#   lifesteal (fraction of damage dealt), fire_rate (fraction), jump_boost (fraction),
+#   kill_heal (HP per kill), explosive_power (fraction), money_bonus (fraction of round pay)
 # gun: damage, fire_rate (shots/s), mag, reload (s), pellets, spread (deg), auto,
 #      infinite (unlimited reserve ammo), reserve_mags (reserve = mag * this)
 # utility: use = grenade | heal | stim, quantity per purchase, plus `power`
@@ -27,8 +29,11 @@ shop:
   sell_fraction: 0.5
   base_utility_capacity: 3
   rarity_weights: { common: 60, uncommon: 28, rare: 10, epic: 2 }
+  relic_chance: 0.12          # chance an offer (besides the guaranteed utility) is a relic
+  relic_level_boost: 0.04     # relic chance multiplier grows by this per level (max 40%)
+  relic_weights: { rare: 60, epic: 30, legendary: 10 }
   # each level multiplies the weight of a rarity by (1 + value * level)
-  rarity_level_boost: { common: 0, uncommon: 0.05, rare: 0.12, epic: 0.25 }
+  rarity_level_boost: { common: 0, uncommon: 0.05, rare: 0.12, epic: 0.25, legendary: 0.3 }
 
 items:
   # ----- guns ---------------------------------------------------------------
@@ -69,6 +74,35 @@ items:
   - { id: armor_plate, slot: armor, name: Plate Carrier, rarity: uncommon, price: 200, stats: { damage_reduction: 0.15, max_health: 30, move_speed: -0.04 } }
   - { id: armor_reactive, slot: armor, name: Reactive Suit, rarity: rare, price: 340, stats: { damage_reduction: 0.18, health_regen: 1.5 } }
   - { id: armor_titan, slot: armor, name: Titan Exosuit, rarity: epic, price: 700, stats: { damage_reduction: 0.28, max_health: 60, move_speed: -0.06 } }
+
+  # ----- rings --------------------------------------------------------------
+  - { id: ring_iron, slot: ring, name: Iron Ring, rarity: common, price: 70, stats: { max_health: 12 } }
+  - { id: ring_focus, slot: ring, name: Ring of Focus, rarity: uncommon, price: 140, stats: { crit_chance: 0.08, damage_mult: 0.05 } }
+  - { id: ring_haste, slot: ring, name: Ring of Haste, rarity: rare, price: 280, stats: { fire_rate: 0.12, reload_speed: 0.1 } }
+  - { id: ring_blood, slot: ring, name: Bloodstone Ring, rarity: epic, price: 500, stats: { lifesteal: 0.04, kill_heal: 4 } }
+
+  # ----- amulets ------------------------------------------------------------
+  - { id: amu_charm, slot: amulet, name: Lucky Charm, rarity: common, price: 80, stats: { crit_chance: 0.05, ammo_mult: 0.15 } }
+  - { id: amu_ward, slot: amulet, name: Warding Amulet, rarity: uncommon, price: 150, stats: { damage_reduction: 0.07, health_regen: 0.5 } }
+  - { id: amu_greed, slot: amulet, name: Amulet of Greed, rarity: rare, price: 300, stats: { money_bonus: 0.15 } }
+  - { id: amu_fury, slot: amulet, name: Amulet of Fury, rarity: epic, price: 560, stats: { damage_mult: 0.2, explosive_power: 0.25 } }
+
+  # ----- boots --------------------------------------------------------------
+  - { id: boots_work, slot: boots, name: Work Boots, rarity: common, price: 70, stats: { move_speed: 0.06 } }
+  - { id: boots_spring, slot: boots, name: Spring Boots, rarity: uncommon, price: 130, stats: { jump_boost: 0.3 } }
+  - { id: boots_runner, slot: boots, name: Runner Boots, rarity: rare, price: 270, stats: { move_speed: 0.14, jump_boost: 0.1 } }
+  - { id: boots_phase, slot: boots, name: Phase Treads, rarity: epic, price: 520, stats: { move_speed: 0.18, jump_boost: 0.35, damage_reduction: 0.05 } }
+
+  # ----- relics (permanent, unlimited, rare) --------------------------------
+  - { id: relic_heart, slot: relic, name: Heart of the Arena, rarity: rare, price: 260, stats: { max_health: 25 } }
+  - { id: relic_eye, slot: relic, name: Hawk's Eye, rarity: rare, price: 280, stats: { crit_chance: 0.06 } }
+  - { id: relic_coin, slot: relic, name: Golden Skull, rarity: rare, price: 300, stats: { money_bonus: 0.1 } }
+  - { id: relic_pack, slot: relic, name: Endless Satchel, rarity: rare, price: 270, stats: { utility_capacity: 1, ammo_mult: 0.15 } }
+  - { id: relic_fang, slot: relic, name: Wolf Fang, rarity: epic, price: 480, stats: { damage_mult: 0.1, move_speed: 0.04 } }
+  - { id: relic_scale, slot: relic, name: Dragon Scale, rarity: epic, price: 500, stats: { damage_reduction: 0.06, health_regen: 0.5 } }
+  - { id: relic_gale, slot: relic, name: Gale Feather, rarity: epic, price: 470, stats: { fire_rate: 0.08, reload_speed: 0.08, jump_boost: 0.1 } }
+  - { id: relic_phoenix, slot: relic, name: Phoenix Ember, rarity: legendary, price: 900, stats: { max_health: 40, kill_heal: 3, health_regen: 1 } }
+  - { id: relic_titan, slot: relic, name: Titan's Heart, rarity: legendary, price: 950, stats: { damage_mult: 0.15, damage_reduction: 0.1, max_health: 30 } }
 
   # ----- utilities (one-time use) --------------------------------------------
   - { id: util_frag, slot: utility, name: Frag Grenade, rarity: common, price: 60, quantity: 2, use: grenade, power: 120, radius: 6, desc: "Thrown with G. Explodes after ~1.6s." }

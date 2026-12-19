@@ -46,8 +46,11 @@ Headshots deal double damage.
 - **Shop:** Six random offers (always at least one utility) with rarer items
   becoming more likely at higher levels. You can reroll, equip, remove and sell
   items.
-- **Equipment slots:** gun, belt, helmet, armor, plus one-time-use utilities
-  (grenades, medpacks, stims). Belts raise utility capacity.
+- **Equipment slots:** gun, belt, helmet, armor, ring, amulet and boots, plus
+  one-time-use utilities (grenades, medpacks, stims). Belts raise utility capacity.
+- **Relics:** Rare shop finds that give permanent bonuses for the rest of the
+  run. They take no slot, you can own unlimited relics, and each can only be
+  bought once (rare, epic and legendary).
 - **Death:** Dying ends the run; you can restart from round 1.
 
 ## Configuration (YAML)
@@ -72,11 +75,11 @@ To add an enemy, copy an existing entry and give it a new id. Use
 
 ### `data/items.yaml`
 
-- `items` lists all gear and utilities (slot, rarity, price, stats). See the
+- `items` lists all gear, relics and utilities (slot, rarity, price, stats). See the
   comment at the top of the file for supported stats.
 - `economy` defines round rewards.
-- `shop` defines offer count, reroll cost, price growth, sell value and rarity
-  weights.
+- `shop` defines offer count, reroll cost, price growth, sell value, rarity
+  weights, and the relic chance (`relic_chance`, `relic_weights`).
 
 ## Project layout
 
