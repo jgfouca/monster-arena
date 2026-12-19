@@ -44,7 +44,7 @@ Headshots and crits each deal double damage; a shot that is both deals 5x
   budget is spent. A boss (Warlord) joins every 5th round.
 - **Rewards:** After each round you are paid for clearing it, for finishing
   quickly (against a par time), for taking little damage, and per kill.
-- **Shop:** Six random offers (always at least one utility) with rarer items
+- **Shop:** Eight random offers (always at least one utility) with rarer items
   becoming more likely at higher levels. You can reroll, equip, remove and sell
   any gear you own, equipped or not (selling returns half the price; upgrades on
   a sold item are lost, and you must always keep at least one gun).

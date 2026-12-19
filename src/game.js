@@ -433,9 +433,7 @@ export class Game {
   // the same enemy within a moment (shotgun pellets) merge into one number.
   showDamage(e, dmg, { head = false, crit = false, pos } = {}) {
     const kind = head && crit ? 'both' : crit ? 'crit' : head ? 'head' : 'plain';
-    const label = (k, n) => ({
-      both: `HEADSHOT CRIT! ${n}`, crit: `CRIT! ${n}`, head: `HEADSHOT ${n}`, plain: `${n}`,
-    }[k]);
+    const label = (k, n) => `${n}`; // numbers only; the kind is shown by color and size
     if (kind === 'plain' && e.plainFloat && e.plainFloat.age < 0.25 && !e.plainFloat.dead) {
       const f = e.plainFloat;
       f.dmg += dmg;
