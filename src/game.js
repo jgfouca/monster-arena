@@ -332,8 +332,11 @@ export class Game {
       if (enemy) {
         const head = !!hit.object.userData.head;
         const crit = Math.random() < this.stats.crit;
-        const dmg = d.damage * (1 + this.stats.dmg) * (head ? 2 : 1) * (crit ? 2 : 1);
-        this.damageEnemy(enemy, dmg, head || crit);
+        const C = this.data.combat;
+        const mult = head && crit ? C.headshot_crit_multiplier
+          : head ? C.headshot_multiplier : crit ? C.crit_multiplier : 1;
+        const dmg = d.damage * (1 + this.stats.dmg) * mult;
+        this.damageEnemy(enemy, dmg, head || crit, head && crit);
       }
     }
     if (g.ammo <= 0) this.startReload();
@@ -402,12 +405,13 @@ export class Game {
     this.enemyParts.push(body, head);
   }
 
-  damageEnemy(e, dmg, strong) {
+  damageEnemy(e, dmg, strong, ultra) {
     e.hp -= dmg;
     e.flash = 0.08;
     if (this.stats.lifesteal > 0) this.healPlayer(dmg * this.stats.lifesteal, true);
     const hm = $('hitmarker');
     hm.classList.toggle('strong', !!strong);
+    hm.classList.toggle('ultra', !!ultra);
     hm.classList.remove('show'); void hm.offsetWidth; hm.classList.add('show');
     if (e.hp <= 0) this.killEnemy(e);
     else sfx.hit();

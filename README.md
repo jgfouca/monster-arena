@@ -34,7 +34,8 @@ To refresh the vendored libraries: `npm install`, then copy
 | V | Use stim shot (+50% speed and fire rate for 8s) |
 | Esc | Pause |
 
-Headshots deal double damage.
+Headshots and crits each deal double damage; a shot that is both deals 5x
+(`combat` in `data/items.yaml`).
 
 ## How it works
 
@@ -45,7 +46,8 @@ Headshots deal double damage.
   quickly (against a par time), for taking little damage, and per kill.
 - **Shop:** Six random offers (always at least one utility) with rarer items
   becoming more likely at higher levels. You can reroll, equip, remove and sell
-  items.
+  any gear you own, equipped or not (selling returns half the price; upgrades on
+  a sold item are lost, and you must always keep at least one gun).
 - **Weapon upgrades:** The shop always offers upgrades for the equipped gun
   (damage, fire rate, magazine, reload speed, accuracy, reserve ammo). There is
   no level limit; each level costs more than the last. Upgrades stay with that gun.

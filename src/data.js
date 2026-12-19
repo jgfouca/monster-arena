@@ -17,6 +17,7 @@ export async function loadData() {
     enemies: enemyDoc.enemies,
     items: itemDoc.items,
     shop: itemDoc.shop,
+    combat: itemDoc.combat,
     upgrades: itemDoc.upgrades,
     armorUpgrades: itemDoc.armor_upgrades,
     economy: itemDoc.economy,

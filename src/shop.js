@@ -64,7 +64,7 @@ export class Shop {
     const { shop, items } = this.g.data;
     const L = this.g.level;
     const weightOf = (it) => shop.rarity_weights[it.rarity] * (1 + (shop.rarity_level_boost[it.rarity] || 0) * L);
-    const candidates = items.filter((it) => it.price > 0 && it.slot !== 'relic' && !(it.slot !== 'utility' && this.g.owned.has(it.id)));
+    const candidates = items.filter((it) => !it.starter && it.price > 0 && it.slot !== 'relic' && !(it.slot !== 'utility' && this.g.owned.has(it.id)));
     const relicPool = items.filter((it) => it.slot === 'relic' && !this.g.relics.has(it.id));
     const picks = [];
     const draw = (pool) => {
@@ -92,6 +92,16 @@ export class Shop {
       picks[i] = pick;
     }
     this.offers = picks.map((it) => ({ it, sold: false }));
+  }
+
+  sellValue(it) {
+    return Math.round(this.price(it) * this.g.data.shop.sell_fraction);
+  }
+
+  // The last owned gun can't be sold (you always need a weapon).
+  canSell(it) {
+    if (it.slot !== 'gun') return true;
+    return [...this.g.owned].filter((id) => this.g.itemById[id].slot === 'gun').length > 1;
   }
 
   upgradePrice(key, gunId) {
@@ -184,11 +194,13 @@ export class Shop {
     } else if (act === 'unequip') {
       g.unequip(id);
     } else if (act === 'sell') {
-      if (g.isEquipped(id)) return;
+      if (!g.owned.has(id) || !this.canSell(it)) return;
+      g.unequip(id);
       g.owned.delete(id);
+      if (g.loadout.gun === id) g.loadout.gun = [...g.owned].find((o) => g.itemById[o].slot === 'gun');
       delete g.gunUpgrades[id];
       delete g.armorUpgrades[id];
-      g.money += Math.round(this.price(it) * sh.sell_fraction);
+      g.money += this.sellValue(it);
       sfx.buy();
     } else if (act === 'reroll') {
       const cost = sh.reroll_cost + sh.reroll_increase * this.rerolls;
@@ -223,7 +235,8 @@ export class Shop {
     const eqHtml = (id) => {
       const eq = g.itemById[id];
       return `<div class="eq ${eq.rarity}"><b>${eq.name}${g.upgradeLevels(id) ? ` (+${g.upgradeLevels(id)})` : ''}</b><br><small>${describe(eq.gun ? { ...eq, gun: g.effectiveGun(id) } : eq).join(' · ')}</small>
-        ${eq.slot !== 'gun' ? `<button data-act="unequip" data-id="${id}">Remove</button>` : ''}</div>`;
+        ${eq.slot !== 'gun' ? `<button data-act="unequip" data-id="${id}">Remove</button>` : ''}
+        <button data-act="sell" data-id="${id}" ${this.canSell(eq) ? '' : 'disabled title="You need at least one gun"'}>Sell $${this.sellValue(eq)}</button></div>`;
     };
     const rows = SLOTS.map((slot) => {
       const cur = g.loadout[slot];
@@ -233,7 +246,7 @@ export class Shop {
       const spare = [...g.owned].map((id) => g.itemById[id]).filter((it) => it.slot === slot && !g.isEquipped(it.id));
       const spareHtml = spare.map((it) => `<div class="spare">${it.name}
         <button data-act="equip" data-id="${it.id}" ${full ? 'disabled title="All slots full - remove one first"' : ''}>Equip</button>
-        <button data-act="sell" data-id="${it.id}" ${it.price ? '' : 'disabled'}>Sell $${Math.round(this.price(it) * g.data.shop.sell_fraction)}</button></div>`).join('');
+        <button data-act="sell" data-id="${it.id}" ${this.canSell(it) ? '' : 'disabled title="You need at least one gun"'}>Sell $${this.sellValue(it)}</button></div>`).join('');
       const count = Array.isArray(cur) ? ` (${cur.filter(Boolean).length}/${cur.length})` : '';
       return `<div class="lrow"><div class="slot">${slot}${count}</div>${wornHtml}${spareHtml}</div>`;
     }).join('');

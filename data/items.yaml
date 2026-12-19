@@ -16,6 +16,13 @@
 #          (belt/relic utility_capacity bonuses still add on top)
 # ---------------------------------------------------------------------------
 
+# Damage multipliers for player shots. A shot that is both a headshot and a crit
+# uses headshot_crit_multiplier (instead of multiplying the other two).
+combat:
+  headshot_multiplier: 2
+  crit_multiplier: 2
+  headshot_crit_multiplier: 5
+
 economy:
   starting_money: 100
   round_base: 60
@@ -64,7 +71,7 @@ armor_upgrades:
 
 items:
   # ----- guns ---------------------------------------------------------------
-  - { id: pistol, slot: gun, name: Service Pistol, rarity: common, price: 0, color: "#888888",
+  - { id: pistol, slot: gun, name: Service Pistol, rarity: common, price: 40, starter: true, color: "#888888",
       gun: { damage: 20, fire_rate: 4, mag: 12, reload: 1.1, pellets: 1, spread: 0.6, auto: false, infinite: true } }
   - { id: smg, slot: gun, name: Rattler SMG, rarity: common, price: 120, color: "#5a6b7a",
       gun: { damage: 11, fire_rate: 14, mag: 32, reload: 1.6, pellets: 1, spread: 3, auto: true, reserve_mags: 6 } }
