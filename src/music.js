@@ -2,6 +2,7 @@
 // Modes: 'combat' (full band, tempo rises with level), 'boss' (faster), 'calm' (shop/menu), 'off'.
 import { audioCtx } from './audio.js';
 
+const VOLUME = 0.11; // overall music level (sound effects are unaffected)
 const E2 = 82.41; // low E
 const note = (semi) => E2 * Math.pow(2, semi / 12);
 
@@ -27,7 +28,7 @@ function init(ctx) {
   if (ready) return;
   comp = ctx.createDynamicsCompressor();
   master = ctx.createGain();
-  master.gain.value = muted ? 0 : 0.22;
+  master.gain.value = muted ? 0 : VOLUME;
   master.connect(comp).connect(ctx.destination);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -147,7 +148,7 @@ export const music = {
   toggleMute() {
     muted = !muted;
     try { localStorage.setItem('arena-music-muted', muted ? '1' : '0'); } catch { /* ignore */ }
-    if (master) master.gain.value = muted ? 0 : 0.22;
+    if (master) master.gain.value = muted ? 0 : VOLUME;
     return muted;
   },
 };
