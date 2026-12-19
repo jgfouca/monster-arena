@@ -10,7 +10,9 @@
 #   kill_heal (HP per kill), explosive_power (fraction), money_bonus (fraction of round pay)
 # gun: damage, fire_rate (shots/s), mag, reload (s), pellets, spread (deg), auto,
 #      infinite (unlimited reserve ammo), reserve_mags (reserve = mag * this)
-# utility: use = grenade | heal | stim, quantity per purchase, plus `power`
+# utility: use = grenade | heal | stim, quantity per purchase, plus `power`;
+#          optional `capacity` overrides shop.base_utility_capacity for that item
+#          (belt/relic utility_capacity bonuses still add on top)
 # ---------------------------------------------------------------------------
 
 economy:
@@ -105,8 +107,8 @@ items:
   - { id: relic_titan, slot: relic, name: Titan's Heart, rarity: legendary, price: 950, stats: { damage_mult: 0.15, damage_reduction: 0.1, max_health: 30 } }
 
   # ----- utilities (one-time use) --------------------------------------------
-  - { id: util_frag, slot: utility, name: Frag Grenade, rarity: common, price: 60, quantity: 2, use: grenade, power: 120, radius: 6, desc: "Thrown with G. Explodes after ~1.6s." }
-  - { id: util_mega, slot: utility, name: Mega Grenade, rarity: rare, price: 150, quantity: 2, use: grenade, power: 260, radius: 8, desc: "Thrown with G. Huge blast." }
+  - { id: util_frag, slot: utility, name: Frag Grenade, rarity: common, price: 90, quantity: 5, capacity: 10, use: grenade, power: 250, radius: 6, desc: "Right click (or G) to throw. Explodes after ~1.6s." }
+  - { id: util_mega, slot: utility, name: Mega Grenade, rarity: rare, price: 180, quantity: 3, capacity: 6, use: grenade, power: 540, radius: 8, desc: "Right click (or G) to throw. Huge blast." }
   - { id: util_med, slot: utility, name: Medpack, rarity: common, price: 50, quantity: 2, use: heal, power: 50, desc: "Press H to heal 50 HP." }
   - { id: util_megamed, slot: utility, name: Mega Medpack, rarity: uncommon, price: 110, quantity: 2, use: heal, power: 120, desc: "Press H to heal 120 HP." }
   - { id: util_stim, slot: utility, name: Stim Shot, rarity: uncommon, price: 80, quantity: 2, use: stim, power: 8, desc: "Press V: +50% speed & fire rate for 8s." }

@@ -9,7 +9,7 @@ import { Shop } from './shop.js';
 
 const EYE = 1.6;
 const GRAVITY = 22;
-const JUMP_V = 7.2;
+const JUMP_V = 8.8; // apex ~1.76m: clears the 1.4m cover walls
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -83,7 +83,7 @@ export class Game {
     this.owned = new Set(['pistol']);
     this.loadout = { gun: 'pistol', belt: null, helmet: null, armor: null, ring: null, amulet: null, boots: null };
     this.relics = new Set();
-    this.utilities = { util_med: 1, util_frag: 1 };
+    this.utilities = { util_med: 1, util_frag: 3 };
     this.totalKills = 0;
     this.clearWorld();
   }
@@ -124,6 +124,13 @@ export class Game {
     }
     s.dr = Math.min(s.dr, 0.75);
     return s;
+  }
+
+  // Max stack size for a utility item (item `capacity` overrides the base).
+  utilCapFor(it) {
+    const s = this.computeStats();
+    const base = this.data.shop.base_utility_capacity;
+    return (it.capacity ?? base) + (s.utilCap - base);
   }
 
   // ---------------------------------------------------------------- rounds
@@ -727,7 +734,7 @@ export class Game {
         .reduce((a, i) => a + this.utilities[i], 0);
       return `<div class="util ${n ? '' : 'empty'}"><b>${key}</b> ${label} <span>x${n}</span>${id ? `<small>${this.itemById[id].name}</small>` : ''}</div>`;
     };
-    const html = util('grenade', 'G', 'Grenade') + util('heal', 'H', 'Heal') + util('stim', 'V', this.buffT > 0 ? `Stim ${this.buffT.toFixed(0)}s` : 'Stim');
+    const html = util('grenade', 'RMB', 'Grenade') + util('heal', 'H', 'Heal') + util('stim', 'V', this.buffT > 0 ? `Stim ${this.buffT.toFixed(0)}s` : 'Stim');
     if (html !== this._utilHtml) { $('utils').innerHTML = html; this._utilHtml = html; }
   }
 
@@ -766,10 +773,13 @@ export class Game {
       this.player.pitch -= e.movementY * 0.0022;
     });
     addEventListener('mousedown', (e) => {
-      if (e.button !== 0 || document.pointerLockElement !== this.renderer.domElement) return;
+      if (document.pointerLockElement !== this.renderer.domElement) return;
+      if (e.button === 2) { this.useUtility('grenade'); return; }
+      if (e.button !== 0) return;
       this.fireHeld = true;
       this.shotSinceDown = false;
     });
+    addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mouseup', (e) => { if (e.button === 0) this.fireHeld = false; });
     addEventListener('keydown', (e) => {
       if (e.repeat) return;

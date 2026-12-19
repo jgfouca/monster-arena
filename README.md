@@ -29,7 +29,7 @@ To refresh the vendored libraries: `npm install`, then copy
 | Mouse | Look; left click to fire (hold for automatic guns) |
 | Space | Jump (crates can be climbed) |
 | R | Reload |
-| G | Throw grenade |
+| Right click (or G) | Throw grenade |
 | H | Use medpack |
 | V | Use stim shot (+50% speed and fire rate for 8s) |
 | Esc | Pause |
@@ -47,7 +47,8 @@ Headshots deal double damage.
   becoming more likely at higher levels. You can reroll, equip, remove and sell
   items.
 - **Equipment slots:** gun, belt, helmet, armor, ring, amulet and boots, plus
-  one-time-use utilities (grenades, medpacks, stims). Belts raise utility capacity.
+  one-time-use utilities (grenades, medpacks, stims). Grenades come in packs of 5
+  and stack up to 10; belts raise utility capacity.
 - **Relics:** Rare shop finds that give permanent bonuses for the rest of the
   run. They take no slot, you can own unlimited relics, and each can only be
   bought once (rare, epic and legendary).

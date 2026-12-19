@@ -100,7 +100,7 @@ export class Shop {
       if (!offer || offer.sold || g.money < cost) return;
       if (it.slot === 'utility') {
         const have = g.utilities[id] || 0;
-        const cap = g.computeStats().utilCap;
+        const cap = g.utilCapFor(it);
         if (have >= cap) return;
         g.utilities[id] = Math.min(cap, have + it.quantity);
       } else if (it.slot === 'relic') {
@@ -141,7 +141,7 @@ export class Shop {
     const cost = this.price(it);
     let label = `Buy $${cost}`, disabled = g.money < cost;
     if (o.sold) { label = 'SOLD'; disabled = true; }
-    else if (it.slot === 'utility' && (g.utilities[it.id] || 0) >= g.computeStats().utilCap) { label = 'FULL'; disabled = true; }
+    else if (it.slot === 'utility' && (g.utilities[it.id] || 0) >= g.utilCapFor(it)) { label = 'FULL'; disabled = true; }
     const lines = describe(it).map((l) => `<li>${l}</li>`).join('');
     return `<div class="card ${it.rarity}${o.sold ? ' sold' : ''}">
       <div class="slot">${it.slot === 'relic' ? 'relic · permanent' : it.slot}</div><h3>${it.name}</h3><div class="rar">${it.rarity}</div>
@@ -164,10 +164,10 @@ export class Shop {
         ${eq && slot !== 'gun' ? `<button data-act="unequip" data-id="${eq.id}">Remove</button>` : ''}</div>${spareHtml}</div>`;
     }).join('');
     const relicList = [...g.relics].map((id) => `<div class="eq ${g.itemById[id].rarity}"><b>${g.itemById[id].name}</b><br><small>${describe(g.itemById[id]).join(' · ')}</small></div>`).join('') || '<div class="eq none"><i>none yet</i></div>';
-    const utils = Object.entries(g.utilities).map(([id, n]) => `${g.itemById[id].name} x${n}`).join(', ') || 'none';
+    const utils = Object.entries(g.utilities).map(([id, n]) => `${g.itemById[id].name} x${n}/${g.utilCapFor(g.itemById[id])}`).join(', ') || 'none';
     return `${rows}
       <div class="lrow"><div class="slot">relics (permanent, ${g.relics.size})</div>${relicList}</div>
-      <div class="lrow"><div class="slot">utility</div><div class="eq">${utils} <small>(cap ${stats.utilCap} each)</small></div></div>
+      <div class="lrow"><div class="slot">utility</div><div class="eq">${utils}</div></div>
       <div class="sum">HP ${stats.maxHealth} · Armor ${Math.round(stats.dr * 100)}% · Speed ${stats.speed.toFixed(1)} · Dmg ${pct(stats.dmg)} · Crit ${Math.round(stats.crit * 100)}%</div>`;
   }
 

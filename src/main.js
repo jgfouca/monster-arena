@@ -12,7 +12,7 @@ try {
      <table class="keys">
        <tr><td>WASD</td><td>Move</td></tr><tr><td>Mouse</td><td>Look / Fire (hold for auto guns)</td></tr>
        <tr><td>Space</td><td>Jump (crates can be climbed)</td></tr><tr><td>R</td><td>Reload</td></tr>
-       <tr><td>G / H / V</td><td>Grenade / Heal / Stim</td></tr><tr><td>Esc</td><td>Pause</td></tr>
+       <tr><td>Right click / G</td><td>Throw grenade</td></tr><tr><td>H / V</td><td>Heal / Stim</td></tr><tr><td>Esc</td><td>Pause</td></tr>
      </table><p>Headshots deal double damage.</p>`,
     'Start',
     () => game.startRound(),
