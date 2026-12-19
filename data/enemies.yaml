@@ -1,0 +1,101 @@
+# ---------------------------------------------------------------------------
+# Enemy definitions.
+#
+# `base` stats are the values at level 1. At level L every stat listed in
+# `scaling` is multiplied by (1 + rate) ^ (L - 1)   (compound growth per level).
+#   health / damage : multiplies hit points / damage per hit
+#   speed           : multiplies move speed (clamped by waves.speed_multiplier_cap)
+#   attack_rate     : divides attack cooldown (clamped at 2x)
+#
+# behavior: melee  -> runs at the player and hits when in attack_range
+#           ranged -> keeps preferred_range, strafes, fires projectiles
+# spawn:    min_level - first level this enemy can appear
+#           weight    - relative chance when filling the spawn budget
+#           cost      - budget points consumed (see waves.budget_*)
+# ---------------------------------------------------------------------------
+
+waves:
+  budget_base: 5            # spawn budget at level 1
+  budget_per_level: 2.5     # extra budget per level
+  max_alive: 12             # simultaneous enemies; the rest queue up
+  spawn_interval: 0.8       # seconds between spawns
+  speed_multiplier_cap: 1.6 # enemies never move faster than this x base speed
+  par_seconds_base: 30      # "par" clear time = base + per_level * level
+  par_seconds_per_level: 4
+  boss:
+    every: 5                # a boss joins every Nth level
+    enemy: warlord
+
+enemies:
+  grunt:
+    name: Grunt
+    behavior: melee
+    color: "#b5473c"
+    head_color: "#e0a090"
+    radius: 0.45
+    height: 1.7
+    base: { health: 40, speed: 3.6, damage: 8, attack_range: 1.5, attack_cooldown: 1.0 }
+    scaling: { health: 0.14, damage: 0.10, speed: 0.02 }
+    spawn: { min_level: 1, weight: 10, cost: 1 }
+
+  runner:
+    name: Runner
+    behavior: melee
+    color: "#d4a017"
+    head_color: "#f3e2a0"
+    radius: 0.35
+    height: 1.4
+    base: { health: 22, speed: 6.4, damage: 6, attack_range: 1.3, attack_cooldown: 0.7 }
+    scaling: { health: 0.12, damage: 0.10, speed: 0.025 }
+    spawn: { min_level: 2, weight: 6, cost: 1 }
+
+  spitter:
+    name: Spitter
+    behavior: ranged
+    color: "#4a8f3c"
+    head_color: "#b9e08f"
+    radius: 0.4
+    height: 1.7
+    base:
+      health: 30
+      speed: 3.2
+      damage: 9
+      attack_range: 28
+      attack_cooldown: 1.8
+      preferred_range: 14
+      projectile_speed: 16
+      projectiles: 1
+      spread_deg: 3
+    scaling: { health: 0.13, damage: 0.10, speed: 0.015, attack_rate: 0.03 }
+    spawn: { min_level: 3, weight: 5, cost: 2 }
+
+  brute:
+    name: Brute
+    behavior: melee
+    color: "#6b3fa0"
+    head_color: "#c3a6e8"
+    radius: 0.8
+    height: 2.4
+    base: { health: 220, speed: 2.6, damage: 24, attack_range: 2.2, attack_cooldown: 1.4 }
+    scaling: { health: 0.16, damage: 0.12, speed: 0.015 }
+    spawn: { min_level: 4, weight: 3, cost: 4 }
+
+  warlord:
+    name: Warlord
+    behavior: ranged
+    color: "#222222"
+    head_color: "#ff3030"
+    radius: 1.0
+    height: 3.0
+    base:
+      health: 900
+      speed: 2.8
+      damage: 14
+      attack_range: 40
+      attack_cooldown: 1.6
+      preferred_range: 12
+      projectile_speed: 18
+      projectiles: 5
+      spread_deg: 14
+    scaling: { health: 0.18, damage: 0.11, speed: 0.01, attack_rate: 0.03 }
+    spawn: { min_level: 5, weight: 0, cost: 15 }   # weight 0 = only appears as a boss

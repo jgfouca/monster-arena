@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Monster Arena</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<script src="vendor/js-yaml.min.js"></script>
+</head>
+<body>
+<div id="game"></div>
+<div id="vignette"></div>
+<div id="crosshair"><div id="hitmarker"></div></div>
+<div id="banner"></div>
+<div id="hud" hidden>
+  <div id="top-left"><div id="round"></div><div id="enemies"></div><div id="time"></div><div id="money"></div></div>
+  <div id="bottom-left"><div id="hp-bar"><div id="hp-fill"></div><span id="hp-text"></span></div></div>
+  <div id="utils"></div>
+  <div id="bottom-right"><div id="gun-name"></div><div id="ammo"></div></div>
+</div>
+<div id="overlay" hidden></div>
+<div id="shop" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

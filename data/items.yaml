@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------------------
+# Shop items, economy and shop settings.
+#
+# slot: gun | belt | helmet | armor | utility
+# stats (gear):
+#   max_health, damage_reduction (fraction), move_speed (fraction), reload_speed,
+#   damage_mult, crit_chance, utility_capacity, ammo_mult, health_regen (hp/s),
+#   lifesteal (fraction of damage dealt)
+# gun: damage, fire_rate (shots/s), mag, reload (s), pellets, spread (deg), auto,
+#      infinite (unlimited reserve ammo), reserve_mags (reserve = mag * this)
+# utility: use = grenade | heal | stim, quantity per purchase, plus `power`
+# ---------------------------------------------------------------------------
+
+economy:
+  starting_money: 100
+  round_base: 60
+  round_per_level: 12
+  time_bonus: { base: 60, per_level: 8 }        # full bonus at/below par time, 0 at 2x par
+  no_damage_bonus: { base: 60, per_level: 8 }   # full bonus when untouched
+  kill_bonus: { base: 2, per_level: 0.5 }       # per kill
+
+shop:
+  offers: 6
+  reroll_cost: 40
+  reroll_increase: 20
+  price_growth_per_level: 0.03
+  sell_fraction: 0.5
+  base_utility_capacity: 3
+  rarity_weights: { common: 60, uncommon: 28, rare: 10, epic: 2 }
+  # each level multiplies the weight of a rarity by (1 + value * level)
+  rarity_level_boost: { common: 0, uncommon: 0.05, rare: 0.12, epic: 0.25 }
+
+items:
+  # ----- guns ---------------------------------------------------------------
+  - { id: pistol, slot: gun, name: Service Pistol, rarity: common, price: 0, color: "#888888",
+      gun: { damage: 20, fire_rate: 4, mag: 12, reload: 1.1, pellets: 1, spread: 0.6, auto: false, infinite: true } }
+  - { id: smg, slot: gun, name: Rattler SMG, rarity: common, price: 120, color: "#5a6b7a",
+      gun: { damage: 11, fire_rate: 14, mag: 32, reload: 1.6, pellets: 1, spread: 3, auto: true, reserve_mags: 6 } }
+  - { id: revolver, slot: gun, name: Magnum Revolver, rarity: uncommon, price: 160, color: "#a0a0a8",
+      gun: { damage: 60, fire_rate: 1.8, mag: 6, reload: 2.0, pellets: 1, spread: 0.3, auto: false, reserve_mags: 8 } }
+  - { id: shotgun, slot: gun, name: Pump Shotgun, rarity: uncommon, price: 200, color: "#8a5a3a",
+      gun: { damage: 11, fire_rate: 1.3, mag: 6, reload: 2.4, pellets: 8, spread: 6, auto: false, reserve_mags: 6 } }
+  - { id: rifle, slot: gun, name: Assault Rifle, rarity: rare, price: 350, color: "#3f4f3f",
+      gun: { damage: 22, fire_rate: 9, mag: 30, reload: 2.0, pellets: 1, spread: 1.5, auto: true, reserve_mags: 6 } }
+  - { id: marksman, slot: gun, name: Marksman Rifle, rarity: rare, price: 380, color: "#2f3a4a",
+      gun: { damage: 95, fire_rate: 1.6, mag: 5, reload: 2.2, pellets: 1, spread: 0.1, auto: false, reserve_mags: 8 } }
+  - { id: plasma, slot: gun, name: Plasma Rifle, rarity: epic, price: 800, color: "#2aa9d8",
+      gun: { damage: 48, fire_rate: 6, mag: 20, reload: 2.0, pellets: 1, spread: 0.8, auto: true, reserve_mags: 6 } }
+  - { id: minigun, slot: gun, name: Minigun, rarity: epic, price: 750, color: "#555555",
+      gun: { damage: 17, fire_rate: 20, mag: 120, reload: 4.0, pellets: 1, spread: 4, auto: true, reserve_mags: 3 } }
+
+  # ----- belts --------------------------------------------------------------
+  - { id: belt_basic, slot: belt, name: Utility Belt, rarity: common, price: 80, stats: { utility_capacity: 1 } }
+  - { id: belt_speed, slot: belt, name: Sprinter's Belt, rarity: common, price: 90, stats: { move_speed: 0.08 } }
+  - { id: belt_quick, slot: belt, name: Quickdraw Belt, rarity: uncommon, price: 140, stats: { reload_speed: 0.25 } }
+  - { id: belt_ammo, slot: belt, name: Bandolier, rarity: uncommon, price: 150, stats: { ammo_mult: 0.5, utility_capacity: 1 } }
+  - { id: belt_champ, slot: belt, name: Champion Belt, rarity: epic, price: 520, stats: { damage_mult: 0.15, move_speed: 0.1, utility_capacity: 1 } }
+
+  # ----- helmets ------------------------------------------------------------
+  - { id: helm_combat, slot: helmet, name: Combat Helmet, rarity: common, price: 80, stats: { max_health: 15 } }
+  - { id: helm_visor, slot: helmet, name: Targeting Visor, rarity: uncommon, price: 150, stats: { crit_chance: 0.12 } }
+  - { id: helm_steel, slot: helmet, name: Steel Helm, rarity: uncommon, price: 160, stats: { damage_reduction: 0.06, max_health: 10 } }
+  - { id: helm_nv, slot: helmet, name: Night-Vision Goggles, rarity: rare, price: 300, stats: { crit_chance: 0.15, damage_mult: 0.08 } }
+  - { id: helm_vamp, slot: helmet, name: Vampire Hood, rarity: epic, price: 540, stats: { lifesteal: 0.06, max_health: 20 } }
+
+  # ----- armor --------------------------------------------------------------
+  - { id: armor_weave, slot: armor, name: Light Weave, rarity: common, price: 90, stats: { max_health: 30, move_speed: 0.05 } }
+  - { id: armor_kevlar, slot: armor, name: Kevlar Vest, rarity: common, price: 110, stats: { damage_reduction: 0.08, max_health: 20 } }
+  - { id: armor_plate, slot: armor, name: Plate Carrier, rarity: uncommon, price: 200, stats: { damage_reduction: 0.15, max_health: 30, move_speed: -0.04 } }
+  - { id: armor_reactive, slot: armor, name: Reactive Suit, rarity: rare, price: 340, stats: { damage_reduction: 0.18, health_regen: 1.5 } }
+  - { id: armor_titan, slot: armor, name: Titan Exosuit, rarity: epic, price: 700, stats: { damage_reduction: 0.28, max_health: 60, move_speed: -0.06 } }
+
+  # ----- utilities (one-time use) --------------------------------------------
+  - { id: util_frag, slot: utility, name: Frag Grenade, rarity: common, price: 60, quantity: 2, use: grenade, power: 120, radius: 6, desc: "Thrown with G. Explodes after ~1.6s." }
+  - { id: util_mega, slot: utility, name: Mega Grenade, rarity: rare, price: 150, quantity: 2, use: grenade, power: 260, radius: 8, desc: "Thrown with G. Huge blast." }
+  - { id: util_med, slot: utility, name: Medpack, rarity: common, price: 50, quantity: 2, use: heal, power: 50, desc: "Press H to heal 50 HP." }
+  - { id: util_megamed, slot: utility, name: Mega Medpack, rarity: uncommon, price: 110, quantity: 2, use: heal, power: 120, desc: "Press H to heal 120 HP." }
+  - { id: util_stim, slot: utility, name: Stim Shot, rarity: uncommon, price: 80, quantity: 2, use: stim, power: 8, desc: "Press V: +50% speed & fire rate for 8s." }

@@ -1,0 +1,170 @@
+import { sfx } from './audio.js';
+
+const $ = (id) => document.getElementById(id);
+const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
+const STAT_TEXT = {
+  max_health: (v) => `${v > 0 ? '+' : ''}${v} max HP`,
+  damage_reduction: (v) => `${Math.round(v * 100)}% damage reduction`,
+  move_speed: (v) => `${pct(v)} move speed`,
+  reload_speed: (v) => `${pct(v)} reload speed`,
+  damage_mult: (v) => `${pct(v)} damage`,
+  crit_chance: (v) => `${Math.round(v * 100)}% crit chance`,
+  utility_capacity: (v) => `+${v} utility capacity`,
+  ammo_mult: (v) => `${pct(v)} reserve ammo`,
+  health_regen: (v) => `+${v} HP/s regen`,
+  lifesteal: (v) => `${Math.round(v * 100)}% lifesteal`,
+};
+const SLOTS = ['gun', 'belt', 'helmet', 'armor'];
+
+function describe(it) {
+  if (it.gun) {
+    const g = it.gun;
+    return [
+      `${g.damage}${g.pellets > 1 ? ` x${g.pellets}` : ''} dmg`,
+      `${g.fire_rate}/s ${g.auto ? 'auto' : 'semi'}`,
+      `${g.mag} mag, ${g.reload}s reload`,
+      g.infinite ? 'infinite ammo' : `${g.mag * (g.reserve_mags ?? 6)} reserve`,
+    ];
+  }
+  if (it.slot === 'utility') return [`x${it.quantity} per purchase`, it.desc];
+  return Object.entries(it.stats || {}).map(([k, v]) => STAT_TEXT[k]?.(v) ?? `${k}: ${v}`);
+}
+
+export class Shop {
+  constructor(game) {
+    this.g = game;
+    this.el = $('shop');
+    this.el.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (btn && !btn.disabled) this.act(btn.dataset.act, btn.dataset.id);
+    });
+  }
+
+  price(it) {
+    return Math.round(it.price * (1 + this.g.data.shop.price_growth_per_level * this.g.level));
+  }
+
+  open(summary) {
+    this.summary = summary;
+    this.rerolls = 0;
+    this.roll();
+    this.render();
+    this.el.hidden = false;
+  }
+
+  roll() {
+    const { shop, items } = this.g.data;
+    const L = this.g.level;
+    const weightOf = (it) => shop.rarity_weights[it.rarity] * (1 + (shop.rarity_level_boost[it.rarity] || 0) * L);
+    const candidates = items.filter((it) => it.price > 0 && !(it.slot !== 'utility' && this.g.owned.has(it.id)));
+    const picks = [];
+    const draw = (pool) => {
+      const total = pool.reduce((a, it) => a + weightOf(it), 0);
+      let r = Math.random() * total;
+      for (const it of pool) { r -= weightOf(it); if (r <= 0) return it; }
+      return pool[pool.length - 1];
+    };
+    const take = (pool) => {
+      const avail = pool.filter((it) => !picks.includes(it));
+      if (avail.length) picks.push(draw(avail));
+    };
+    take(candidates.filter((it) => it.slot === 'utility')); // always at least one utility
+    while (picks.length < shop.offers && picks.length < candidates.length) take(candidates);
+    this.offers = picks.map((it) => ({ it, sold: false }));
+  }
+
+  act(act, id) {
+    const g = this.g, it = g.itemById[id];
+    const sh = g.data.shop;
+    if (act === 'buy') {
+      const offer = this.offers.find((o) => o.it.id === id);
+      const cost = this.price(it);
+      if (!offer || offer.sold || g.money < cost) return;
+      if (it.slot === 'utility') {
+        const have = g.utilities[id] || 0;
+        const cap = g.computeStats().utilCap;
+        if (have >= cap) return;
+        g.utilities[id] = Math.min(cap, have + it.quantity);
+      } else {
+        g.owned.add(id);
+        g.loadout[it.slot] = id; // auto-equip
+        offer.sold = true;
+      }
+      g.money -= cost;
+      sfx.buy();
+    } else if (act === 'equip') {
+      g.loadout[it.slot] = id;
+    } else if (act === 'unequip') {
+      if (it.slot !== 'gun') g.loadout[it.slot] = null;
+    } else if (act === 'sell') {
+      if (Object.values(g.loadout).includes(id)) return;
+      g.owned.delete(id);
+      g.money += Math.round(this.price(it) * sh.sell_fraction);
+      sfx.buy();
+    } else if (act === 'reroll') {
+      const cost = sh.reroll_cost + sh.reroll_increase * this.rerolls;
+      if (g.money < cost) return;
+      g.money -= cost;
+      this.rerolls++;
+      this.roll();
+    } else if (act === 'next') {
+      this.el.hidden = true;
+      g.startRound();
+      return;
+    }
+    this.render();
+  }
+
+  card(o) {
+    const g = this.g, it = o.it;
+    const cost = this.price(it);
+    let label = `Buy $${cost}`, disabled = g.money < cost;
+    if (o.sold) { label = 'SOLD'; disabled = true; }
+    else if (it.slot === 'utility' && (g.utilities[it.id] || 0) >= g.computeStats().utilCap) { label = 'FULL'; disabled = true; }
+    const lines = describe(it).map((l) => `<li>${l}</li>`).join('');
+    return `<div class="card ${it.rarity}${o.sold ? ' sold' : ''}">
+      <div class="slot">${it.slot}</div><h3>${it.name}</h3><div class="rar">${it.rarity}</div>
+      <ul>${lines}</ul>
+      <button data-act="buy" data-id="${it.id}" ${disabled ? 'disabled' : ''}>${label}</button></div>`;
+  }
+
+  loadoutHtml() {
+    const g = this.g;
+    const stats = g.computeStats();
+    const rows = SLOTS.map((slot) => {
+      const eq = g.loadout[slot] && g.itemById[g.loadout[slot]];
+      const spare = [...g.owned].map((id) => g.itemById[id])
+        .filter((it) => it.slot === slot && it.id !== g.loadout[slot]);
+      const spareHtml = spare.map((it) => `<div class="spare">${it.name}
+        <button data-act="equip" data-id="${it.id}">Equip</button>
+        <button data-act="sell" data-id="${it.id}" ${it.price ? '' : 'disabled'}>Sell $${Math.round(this.price(it) * g.data.shop.sell_fraction)}</button></div>`).join('');
+      return `<div class="lrow"><div class="slot">${slot}</div>
+        <div class="eq ${eq ? eq.rarity : 'none'}">${eq ? `<b>${eq.name}</b><br><small>${describe(eq).join(' · ')}</small>` : '<i>empty</i>'}
+        ${eq && slot !== 'gun' ? `<button data-act="unequip" data-id="${eq.id}">Remove</button>` : ''}</div>${spareHtml}</div>`;
+    }).join('');
+    const utils = Object.entries(g.utilities).map(([id, n]) => `${g.itemById[id].name} x${n}`).join(', ') || 'none';
+    return `${rows}
+      <div class="lrow"><div class="slot">utility</div><div class="eq">${utils} <small>(cap ${stats.utilCap} each)</small></div></div>
+      <div class="sum">HP ${stats.maxHealth} · Armor ${Math.round(stats.dr * 100)}% · Speed ${stats.speed.toFixed(1)} · Dmg ${pct(stats.dmg)} · Crit ${Math.round(stats.crit * 100)}%</div>`;
+  }
+
+  render() {
+    const g = this.g, sh = g.data.shop;
+    const cost = sh.reroll_cost + sh.reroll_increase * this.rerolls;
+    const lines = this.summary.lines.map((l) => `<tr><td>${l.label}</td><td>+$${l.amount}</td></tr>`).join('');
+    this.el.innerHTML = `<div class="shop-inner">
+      <header><h1>ROUND ${g.level} CLEARED</h1><div class="money">$${g.money}</div></header>
+      <div class="cols">
+        <section class="left">
+          <h2>Rewards</h2>
+          <table>${lines}<tr class="tot"><td>Total</td><td>+$${this.summary.total}</td></tr></table>
+          <h2>Loadout</h2>${this.loadoutHtml()}
+        </section>
+        <section class="right">
+          <h2>Shop <button data-act="reroll" ${g.money < cost ? 'disabled' : ''}>Reroll $${cost}</button></h2>
+          <div class="cards">${this.offers.map((o) => this.card(o)).join('')}</div>
+          <button class="go" data-act="next">Start round ${g.level + 1} ▶</button>
+        </section>
+      </div></div>`;
+  }
+}
