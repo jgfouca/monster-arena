@@ -11,6 +11,7 @@
 # gun: damage, fire_rate (shots/s), mag, reload (s), pellets, spread (deg), auto,
 #      infinite (unlimited reserve ammo), reserve_mags (reserve = mag * this)
 # utility: use = grenade | heal | stim, quantity per purchase, plus `power`;
+#          optional `boss_multiplier` (grenades: damage multiplier vs `boss: true` enemies);
 #          optional `capacity` overrides shop.base_utility_capacity for that item
 #          (belt/relic utility_capacity bonuses still add on top)
 # ---------------------------------------------------------------------------
@@ -25,6 +26,7 @@ economy:
 
 shop:
   offers: 6
+  upgrade_price_growth: 0.35   # each level already bought adds this fraction of base_price
   reroll_cost: 40
   reroll_increase: 20
   price_growth_per_level: 0.03
@@ -36,6 +38,19 @@ shop:
   relic_weights: { rare: 60, epic: 30, legendary: 10 }
   # each level multiplies the weight of a rarity by (1 + value * level)
   rarity_level_boost: { common: 0, uncommon: 0.05, rare: 0.12, epic: 0.25, legendary: 0.3 }
+
+# Weapon upgrades: always available in the shop for the equipped gun, with no
+# level cap. Price = base_price * (1 + upgrade_price_growth * level) * level scaling.
+#   damage / fire_rate / reload / ammo: +per_level of base each level
+#   mag: +per_level of base magazine (at least +1 round)
+#   accuracy: spread is multiplied by (1 - per_level) each level
+upgrades:
+  damage:    { name: Damage,        per_level: 0.10, base_price: 60 }
+  fire_rate: { name: Fire Rate,     per_level: 0.06, base_price: 70 }
+  mag:       { name: Magazine,      per_level: 0.10, base_price: 50 }
+  reload:    { name: Reload Speed,  per_level: 0.08, base_price: 50 }
+  accuracy:  { name: Accuracy,      per_level: 0.08, base_price: 50 }
+  ammo:      { name: Reserve Ammo,  per_level: 0.10, base_price: 40 }
 
 items:
   # ----- guns ---------------------------------------------------------------
@@ -107,8 +122,8 @@ items:
   - { id: relic_titan, slot: relic, name: Titan's Heart, rarity: legendary, price: 950, stats: { damage_mult: 0.15, damage_reduction: 0.1, max_health: 30 } }
 
   # ----- utilities (one-time use) --------------------------------------------
-  - { id: util_frag, slot: utility, name: Frag Grenade, rarity: common, price: 90, quantity: 5, capacity: 10, use: grenade, power: 250, radius: 6, desc: "Right click (or G) to throw. Explodes after ~1.6s." }
-  - { id: util_mega, slot: utility, name: Mega Grenade, rarity: rare, price: 180, quantity: 3, capacity: 6, use: grenade, power: 540, radius: 8, desc: "Right click (or G) to throw. Huge blast." }
+  - { id: util_frag, slot: utility, name: Frag Grenade, rarity: common, price: 90, quantity: 5, capacity: 10, use: grenade, power: 250, boss_multiplier: 3, radius: 6, desc: "Right click (or G) to throw. 3x damage to bosses." }
+  - { id: util_mega, slot: utility, name: Mega Grenade, rarity: rare, price: 180, quantity: 3, capacity: 6, use: grenade, power: 540, boss_multiplier: 4, radius: 8, desc: "Right click (or G) to throw. Huge blast, 4x damage to bosses." }
   - { id: util_med, slot: utility, name: Medpack, rarity: common, price: 50, quantity: 2, use: heal, power: 50, desc: "Press H to heal 50 HP." }
   - { id: util_megamed, slot: utility, name: Mega Medpack, rarity: uncommon, price: 110, quantity: 2, use: heal, power: 120, desc: "Press H to heal 120 HP." }
   - { id: util_stim, slot: utility, name: Stim Shot, rarity: uncommon, price: 80, quantity: 2, use: stim, power: 8, desc: "Press V: +50% speed & fire rate for 8s." }

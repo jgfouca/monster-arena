@@ -83,6 +83,7 @@ export class Game {
     this.owned = new Set(['pistol']);
     this.loadout = { gun: 'pistol', belt: null, helmet: null, armor: null, ring: null, amulet: null, boots: null };
     this.relics = new Set();
+    this.gunUpgrades = {}; // gunId -> { upgradeKey: level } (unlimited levels)
     this.utilities = { util_med: 1, util_frag: 3 };
     this.totalKills = 0;
     this.clearWorld();
@@ -227,8 +228,28 @@ export class Game {
   }
 
   // ------------------------------------------------------------------- gun
+  // Gun stats with the player's upgrades applied.
+  effectiveGun(id) {
+    const base = this.itemById[id].gun;
+    const up = this.gunUpgrades[id] || {};
+    const U = this.data.upgrades;
+    const n = (k) => up[k] || 0;
+    const def = { ...base };
+    def.damage = base.damage * (1 + U.damage.per_level * n('damage'));
+    def.fire_rate = base.fire_rate * (1 + U.fire_rate.per_level * n('fire_rate'));
+    def.mag = Math.max(base.mag + n('mag'), Math.round(base.mag * (1 + U.mag.per_level * n('mag'))));
+    def.reload = base.reload / (1 + U.reload.per_level * n('reload'));
+    def.spread = base.spread * Math.pow(1 - U.accuracy.per_level, n('accuracy'));
+    def.reserve_mags = (base.reserve_mags ?? 6) * (1 + U.ammo.per_level * n('ammo'));
+    return def;
+  }
+
+  upgradeLevels(id) {
+    return Object.values(this.gunUpgrades[id] || {}).reduce((a, b) => a + b, 0);
+  }
+
   setupGun() {
-    const def = this.itemById[this.loadout.gun].gun;
+    const def = this.effectiveGun(this.loadout.gun);
     const reserve = def.infinite ? Infinity
       : Math.round(def.mag * (def.reserve_mags ?? 6) * (1 + this.stats.ammo));
     this.gun = { def, ammo: def.mag, reserve, cd: 0, reloadT: 0 };
@@ -564,7 +585,8 @@ export class Game {
     for (const e of [...this.enemies]) {
       const d = Math.hypot(e.pos.x - c.x, e.pos.z - c.z, Math.max(0, c.y - e.def.height));
       if (d < radius + e.def.radius) {
-        this.damageEnemy(e, power * (1 - 0.6 * clamp(d / radius, 0, 1)) * (1 + this.stats.dmg) * (1 + this.stats.explosive), false);
+        const bossMult = e.def.boss ? (g.it.boss_multiplier ?? 1) : 1;
+        this.damageEnemy(e, bossMult * power * (1 - 0.6 * clamp(d / radius, 0, 1)) * (1 + this.stats.dmg) * (1 + this.stats.explosive), false);
       }
     }
     const P = this.player.pos;

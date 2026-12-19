@@ -46,9 +46,12 @@ Headshots deal double damage.
 - **Shop:** Six random offers (always at least one utility) with rarer items
   becoming more likely at higher levels. You can reroll, equip, remove and sell
   items.
+- **Weapon upgrades:** The shop always offers upgrades for the equipped gun
+  (damage, fire rate, magazine, reload speed, accuracy, reserve ammo). There is
+  no level limit; each level costs more than the last. Upgrades stay with that gun.
 - **Equipment slots:** gun, belt, helmet, armor, ring, amulet and boots, plus
   one-time-use utilities (grenades, medpacks, stims). Grenades come in packs of 5
-  and stack up to 10; belts raise utility capacity.
+  and stack up to 10 (and deal 3-4x damage to bosses); belts raise utility capacity.
 - **Relics:** Rare shop finds that give permanent bonuses for the rest of the
   run. They take no slot, you can own unlimited relics, and each can only be
   bought once (rare, epic and legendary).

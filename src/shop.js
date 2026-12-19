@@ -21,14 +21,17 @@ const STAT_TEXT = {
 };
 const SLOTS = ['gun', 'belt', 'helmet', 'armor', 'ring', 'amulet', 'boots'];
 
+const r1 = (v) => +Number(v).toFixed(1);
+
 function describe(it) {
   if (it.gun) {
     const g = it.gun;
     return [
-      `${g.damage}${g.pellets > 1 ? ` x${g.pellets}` : ''} dmg`,
-      `${g.fire_rate}/s ${g.auto ? 'auto' : 'semi'}`,
-      `${g.mag} mag, ${g.reload}s reload`,
-      g.infinite ? 'infinite ammo' : `${g.mag * (g.reserve_mags ?? 6)} reserve`,
+      `${r1(g.damage)}${g.pellets > 1 ? ` x${g.pellets}` : ''} dmg`,
+      `${r1(g.fire_rate)}/s ${g.auto ? 'auto' : 'semi'}`,
+      `${g.mag} mag, ${r1(g.reload)}s reload`,
+      `spread ${r1(g.spread)}°`,
+      g.infinite ? 'infinite ammo' : `${Math.round(g.mag * (g.reserve_mags ?? 6))} reserve`,
     ];
   }
   if (it.slot === 'utility') return [`x${it.quantity} per purchase`, it.desc];
@@ -91,9 +94,39 @@ export class Shop {
     this.offers = picks.map((it) => ({ it, sold: false }));
   }
 
+  upgradePrice(key, gunId) {
+    const u = this.g.data.upgrades[key], sh = this.g.data.shop;
+    const lvl = (this.g.gunUpgrades[gunId] || {})[key] || 0;
+    return Math.round(u.base_price * (1 + sh.upgrade_price_growth * lvl) * (1 + sh.price_growth_per_level * this.g.level));
+  }
+
+  upgradeHtml() {
+    const g = this.g, gunId = g.loadout.gun, gun = g.itemById[gunId];
+    const total = g.upgradeLevels(gunId);
+    const cards = Object.entries(g.data.upgrades).map(([key, u]) => {
+      const lvl = (g.gunUpgrades[gunId] || {})[key] || 0;
+      const cost = this.upgradePrice(key, gunId);
+      const na = key === 'ammo' && gun.gun.infinite;
+      const eff = key === 'accuracy' ? `-${Math.round(u.per_level * 100)}% spread` : key === 'mag' ? `+${Math.round(u.per_level * 100)}% mag (min +1)` : `+${Math.round(u.per_level * 100)}% ${u.name.toLowerCase()}`;
+      return `<div class="card upg"><h3>${u.name}</h3><div class="rar">Level ${lvl}</div><ul><li>${eff} per level</li></ul>
+        <button data-act="upgrade" data-id="${key}" ${na || g.money < cost ? 'disabled' : ''}>${na ? 'N/A (infinite ammo)' : `Upgrade $${cost}`}</button></div>`;
+    }).join('');
+    return `<h2>Weapon upgrades <small>${gun.name} · ${total} upgrade${total === 1 ? '' : 's'} · no limit</small></h2><div class="cards upgrades">${cards}</div>`;
+  }
+
   act(act, id) {
     const g = this.g, it = g.itemById[id];
     const sh = g.data.shop;
+    if (act === 'upgrade') {
+      const gunId = g.loadout.gun, cost = this.upgradePrice(id, gunId);
+      if (!g.data.upgrades[id] || g.money < cost) return;
+      g.money -= cost;
+      const up = (g.gunUpgrades[gunId] ||= {});
+      up[id] = (up[id] || 0) + 1;
+      sfx.buy();
+      this.render();
+      return;
+    }
     if (act === 'buy') {
       const offer = this.offers.find((o) => o.it.id === id);
       const cost = this.price(it);
@@ -120,6 +153,7 @@ export class Shop {
     } else if (act === 'sell') {
       if (Object.values(g.loadout).includes(id)) return;
       g.owned.delete(id);
+      delete g.gunUpgrades[id];
       g.money += Math.round(this.price(it) * sh.sell_fraction);
       sfx.buy();
     } else if (act === 'reroll') {
@@ -160,7 +194,7 @@ export class Shop {
         <button data-act="equip" data-id="${it.id}">Equip</button>
         <button data-act="sell" data-id="${it.id}" ${it.price ? '' : 'disabled'}>Sell $${Math.round(this.price(it) * g.data.shop.sell_fraction)}</button></div>`).join('');
       return `<div class="lrow"><div class="slot">${slot}</div>
-        <div class="eq ${eq ? eq.rarity : 'none'}">${eq ? `<b>${eq.name}</b><br><small>${describe(eq).join(' · ')}</small>` : '<i>empty</i>'}
+        <div class="eq ${eq ? eq.rarity : 'none'}">${eq ? `<b>${eq.name}${eq.gun && g.upgradeLevels(eq.id) ? ` (+${g.upgradeLevels(eq.id)})` : ''}</b><br><small>${describe(eq.gun ? { ...eq, gun: g.effectiveGun(eq.id) } : eq).join(' · ')}</small>` : '<i>empty</i>'}
         ${eq && slot !== 'gun' ? `<button data-act="unequip" data-id="${eq.id}">Remove</button>` : ''}</div>${spareHtml}</div>`;
     }).join('');
     const relicList = [...g.relics].map((id) => `<div class="eq ${g.itemById[id].rarity}"><b>${g.itemById[id].name}</b><br><small>${describe(g.itemById[id]).join(' · ')}</small></div>`).join('') || '<div class="eq none"><i>none yet</i></div>';
@@ -185,6 +219,8 @@ export class Shop {
         </section>
         <section class="right">
           <h2>Shop <button data-act="reroll" ${g.money < cost ? 'disabled' : ''}>Reroll $${cost}</button></h2>
+          ${this.upgradeHtml()}
+          <h2>Random offers</h2>
           <div class="cards">${this.offers.map((o) => this.card(o)).join('')}</div>
           <button class="go" data-act="next">Start round ${g.level + 1} ▶</button>
         </section>

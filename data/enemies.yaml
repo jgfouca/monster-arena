@@ -82,6 +82,7 @@ enemies:
 
   warlord:
     name: Warlord
+    boss: true              # bosses take extra damage from grenades (see boss_multiplier)
     behavior: ranged
     color: "#222222"
     head_color: "#ff3030"
