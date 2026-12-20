@@ -59,7 +59,7 @@ Headshots and crits each deal double damage; a shot that is both deals 5x
 - **Equipment slots:** gun, belt, helmet, armor and boots, up to 5 rings and
   2 amulets (`shop.slot_counts` in `data/items.yaml`), plus
   one-time-use utilities (grenades, medpacks, stims). Grenades come in packs of 5
-  and stack up to 10 (and deal 3-4x damage to bosses); belts raise utility capacity.
+  and stack up to 10 (deal 3-4x damage to bosses, and their blast damage grows 15% per level); belts raise utility capacity.
 - **Relics:** Rare shop finds that give permanent bonuses for the rest of the
   run. They take no slot, you can own unlimited relics, and each can only be
   bought once (rare, epic and legendary).

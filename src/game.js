@@ -685,6 +685,8 @@ export class Game {
 
   explode(g) {
     const { power, radius } = g.it;
+    // blast damage grows each level so grenades keep pace with enemy health
+    const scaled = power * Math.pow(1 + (g.it.level_scaling || 0), Math.max(0, this.level - 1));
     const c = g.mesh.position;
     sfx.explode();
     this.spawnBurst(c, '#ffaa33', radius, true);
@@ -692,7 +694,7 @@ export class Game {
       const d = Math.hypot(e.pos.x - c.x, e.pos.z - c.z, Math.max(0, c.y - e.def.height));
       if (d < radius + e.def.radius) {
         const bossMult = e.def.boss ? (g.it.boss_multiplier ?? 1) : 1;
-        this.damageEnemy(e, bossMult * power * (1 - 0.6 * clamp(d / radius, 0, 1)) * (1 + this.stats.dmg) * (1 + this.stats.explosive), {
+        this.damageEnemy(e, bossMult * scaled * (1 - 0.6 * clamp(d / radius, 0, 1)) * (1 + this.stats.dmg) * (1 + this.stats.explosive), {
           pos: new THREE.Vector3(e.pos.x, e.def.height + 0.3, e.pos.z),
         });
       }
