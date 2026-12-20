@@ -4,9 +4,11 @@ export const BASE_HALF = 30; // half-size of the level-1 arena (the hand-built c
 export const PLAYER_RADIUS = 0.4;
 export const PLAYER_HEIGHT = 1.7;
 
-// Arena half-size for a level, from the `arena` block in enemies.yaml.
-export function arenaHalf(level, cfg) {
-  const h = cfg.base_half_size + cfg.per_level * (level - 1);
+// Arena half-size for a level, from the `arena` block in enemies.yaml. The arena
+// only grows after a boss round has been cleared (bossEvery = waves.boss.every).
+export function arenaHalf(level, cfg, bossEvery = 5) {
+  const bossRoundsCleared = Math.floor((level - 1) / bossEvery);
+  const h = cfg.base_half_size + cfg.per_boss_round * bossRoundsCleared;
   return Math.round(Math.min(cfg.max_half_size, h) * 2) / 2;
 }
 

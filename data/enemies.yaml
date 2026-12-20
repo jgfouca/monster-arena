@@ -15,9 +15,9 @@
 # ---------------------------------------------------------------------------
 
 waves:
-  arena:                    # the arena grows each round (half-size in metres)
-    base_half_size: 30      # level 1 is 60m x 60m
-    per_level: 1.5
+  arena:                    # the arena grows after each boss round (half-size in metres)
+    base_half_size: 30      # rounds 1-5 are 60m x 60m
+    per_boss_round: 8       # added to the half-size for every boss round already cleared
     max_half_size: 60
   budget_base: 5            # spawn budget at level 1
   budget_per_level: 2.5     # extra budget per level

@@ -194,7 +194,7 @@ export class Game {
     this.stats = this.computeStats();
     const P = this.player;
     this.clearWorld();
-    this.loadArena(arenaHalf(this.level, this.data.waves.arena));
+    this.loadArena(arenaHalf(this.level, this.data.waves.arena, this.data.waves.boss?.every ?? 5));
     P.pos.set(0, 0, this.half - 3); P.vel.set(0, 0, 0); P.vy = 0; P.yaw = 0; P.pitch = 0;
     P.hp = this.stats.maxHealth;
     this.setupGun();
