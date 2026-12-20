@@ -108,8 +108,10 @@ export class Shop {
     this.offers = [...keptOffers, ...picks.slice(keptOffers.length).map((it) => ({ it, sold: false, held: false }))];
   }
 
+  // Half the item's price plus half of everything spent upgrading it.
   sellValue(it) {
-    return Math.round(this.price(it) * this.g.data.shop.sell_fraction);
+    const spent = this.g.upgradeSpent[it.id] || 0;
+    return Math.round((this.price(it) + spent) * this.g.data.shop.sell_fraction);
   }
 
   // The last owned gun can't be sold (you always need a weapon).
@@ -168,6 +170,7 @@ export class Shop {
       const cost = this.armorUpgradePrice(id, armorId);
       if (g.money < cost) return;
       g.money -= cost;
+      g.upgradeSpent[armorId] = (g.upgradeSpent[armorId] || 0) + cost;
       const up = (g.armorUpgrades[armorId] ||= {});
       up[id] = (up[id] || 0) + 1;
       sfx.buy();
@@ -178,6 +181,7 @@ export class Shop {
       const gunId = g.loadout.gun, cost = this.upgradePrice(id, gunId);
       if (!g.data.upgrades[id] || g.money < cost) return;
       g.money -= cost;
+      g.upgradeSpent[gunId] = (g.upgradeSpent[gunId] || 0) + cost;
       const up = (g.gunUpgrades[gunId] ||= {});
       up[id] = (up[id] || 0) + 1;
       sfx.buy();
@@ -209,12 +213,14 @@ export class Shop {
       g.unequip(id);
     } else if (act === 'sell') {
       if (!g.owned.has(id) || !this.canSell(it)) return;
+      const value = this.sellValue(it); // before upgrade records are cleared
       g.unequip(id);
       g.owned.delete(id);
       if (g.loadout.gun === id) g.loadout.gun = [...g.owned].find((o) => g.itemById[o].slot === 'gun');
       delete g.gunUpgrades[id];
       delete g.armorUpgrades[id];
-      g.money += this.sellValue(it);
+      delete g.upgradeSpent[id];
+      g.money += value;
       sfx.buy();
     } else if (act === 'reroll') {
       const cost = sh.reroll_cost + sh.reroll_increase * this.rerolls;

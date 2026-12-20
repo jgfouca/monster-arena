@@ -51,8 +51,8 @@ Headshots and crits each deal double damage; a shot that is both deals 5x
   becoming more likely at higher levels. You can pay $50 to hold an offer
   for the next round (it survives rerolls; release it before leaving for a
   refund), reroll, equip, remove and sell
-  any gear you own, equipped or not (selling returns half the price; upgrades on
-  a sold item are lost, and you must always keep at least one gun).
+  any gear you own, equipped or not (selling returns half the item's price plus half of
+  everything you spent upgrading it; you must always keep at least one gun).
 - **Weapon upgrades:** The shop always offers upgrades for the equipped gun
   (damage, fire rate, magazine, reload speed, accuracy, reserve ammo). There is
   no level limit; each level costs more than the last. Upgrades stay with that gun.

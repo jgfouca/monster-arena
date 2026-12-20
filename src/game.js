@@ -99,6 +99,7 @@ export class Game {
     if (this.shop) this.shop.carry = []; // held shop offers don't survive a new run
     this.gunUpgrades = {}; // gunId -> { upgradeKey: level } (unlimited levels)
     this.armorUpgrades = {}; // armorId -> { upgradeKey: level } (unlimited levels)
+    this.upgradeSpent = {};  // itemId -> money spent on its upgrades (adds to its sell value)
     this.utilities = { util_med: 1, util_frag: 3 };
     this.totalKills = 0;
     this.clearWorld();
