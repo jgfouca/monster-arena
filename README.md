@@ -40,7 +40,9 @@ Headshots and crits each deal double damage; a shot that is both deals 5x
 
 ## How it works
 
-- **Rounds:** Every round takes place in the same arena. Each level has a spawn
+- **Rounds:** Every round takes place in the same style of arena, which grows
+  each round (60m wide at round 1, +3m per round, up to 120m; more cover and
+  shelters are added in the new space; see `waves.arena` in `data/enemies.yaml`). Each level has a spawn
   budget; enemies are drawn from the types unlocked at that level until the
   budget is spent. A boss (Warlord) joins every 5th round.
 - **Rewards:** After each round you are paid for clearing it, for finishing

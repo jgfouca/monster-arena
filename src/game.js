@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
-  buildArena, resolveHorizontal, groundAt, ceilingAt, isFree, segmentBlocked,
-  ARENA, PLAYER_RADIUS, PLAYER_HEIGHT,
+  buildArena, disposeArena, arenaHalf, resolveHorizontal, groundAt, ceilingAt, isFree, segmentBlocked,
+  BASE_HALF, PLAYER_RADIUS, PLAYER_HEIGHT,
 } from './arena.js';
 import { scaleEnemy } from './data.js';
 import { sfx } from './audio.js';
@@ -39,9 +39,7 @@ export class Game {
     sun.position.set(20, 40, 10);
     this.scene.add(sun);
 
-    const { colliders, solids } = buildArena(this.scene);
-    this.colliders = colliders;
-    this.solids = solids;
+    this.loadArena(BASE_HALF);
     this.raycaster = new THREE.Raycaster();
 
     // viewmodel
@@ -76,6 +74,17 @@ export class Game {
     this.resetRun();
     this.updateHUD();
     this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  // (Re)build the arena at the given half-size.
+  loadArena(half) {
+    if (this.arena && this.arena.half === half) return;
+    if (this.arena) disposeArena(this.scene, this.arena);
+    this.arena = buildArena(this.scene, half);
+    this.half = half;
+    this.colliders = this.arena.colliders;
+    this.solids = this.arena.solids;
+    this.scene.fog.far = Math.max(85, half * 2.4);
   }
 
   // ------------------------------------------------------------------ run
@@ -183,9 +192,10 @@ export class Game {
     this.level += 1;
     this.stats = this.computeStats();
     const P = this.player;
-    P.pos.set(0, 0, 24); P.vel.set(0, 0, 0); P.vy = 0; P.yaw = 0; P.pitch = 0;
-    P.hp = this.stats.maxHealth;
     this.clearWorld();
+    this.loadArena(arenaHalf(this.level, this.data.waves.arena));
+    P.pos.set(0, 0, this.half - 3); P.vel.set(0, 0, 0); P.vy = 0; P.yaw = 0; P.pitch = 0;
+    P.hp = this.stats.maxHealth;
     this.setupGun();
     this.buffT = 0;
     this.damageTaken = 0;
@@ -380,8 +390,9 @@ export class Game {
     let x = 0, z = 0;
     for (let i = 0; i < 60; i++) {
       const edge = Math.random() < 0.5;
-      x = edge ? rand(-27, 27) : (Math.random() < 0.5 ? -1 : 1) * rand(24, 28);
-      z = edge ? (Math.random() < 0.5 ? -1 : 1) * rand(24, 28) : rand(-27, 27);
+      const H = this.half;
+      x = edge ? rand(-(H - 3), H - 3) : (Math.random() < 0.5 ? -1 : 1) * rand(H - 6, H - 2);
+      z = edge ? (Math.random() < 0.5 ? -1 : 1) * rand(H - 6, H - 2) : rand(-(H - 3), H - 3);
       const far = Math.hypot(x - this.player.pos.x, z - this.player.pos.z) > 18;
       if (far && isFree(x, z, def.radius + 0.5, this.colliders)) break;
     }
@@ -865,7 +876,7 @@ export class Game {
     const hpPct = (this.player.hp / this.stats.maxHealth) * 100;
     $('hp-fill').style.width = `${clamp(hpPct, 0, 100)}%`;
     $('hp-text').textContent = `${Math.ceil(this.player.hp)} / ${this.stats.maxHealth}`;
-    $('round').textContent = `ROUND ${this.level}`;
+    $('round').textContent = `ROUND ${this.level}` + (this.half ? ` · ${this.half * 2}m arena` : '');
     $('enemies').textContent = `Enemies: ${this.enemies.length + (this.queue ? this.queue.length : 0)}`;
     $('time').textContent = `${(this.roundTime || 0).toFixed(1)}s (par ${this.level ? this.parTime() : 0}s)`;
     $('money').textContent = `$${this.money}`;

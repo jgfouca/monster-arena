@@ -1,11 +1,39 @@
 import * as THREE from 'three';
 
-export const ARENA = 30; // half-size of the square arena
+export const BASE_HALF = 30; // half-size of the level-1 arena (the hand-built core layout)
 export const PLAYER_RADIUS = 0.4;
 export const PLAYER_HEIGHT = 1.7;
 
-// Builds the (fixed) arena. Returns collision boxes and meshes for raycasting.
-export function buildArena(scene) {
+// Arena half-size for a level, from the `arena` block in enemies.yaml.
+export function arenaHalf(level, cfg) {
+  const h = cfg.base_half_size + cfg.per_level * (level - 1);
+  return Math.round(Math.min(cfg.max_half_size, h) * 2) / 2;
+}
+
+function mulberry32(a) {
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Free the GPU resources of an arena built by buildArena.
+export function disposeArena(scene, arena) {
+  scene.remove(arena.group);
+  arena.group.traverse((o) => {
+    o.geometry?.dispose();
+    o.material?.dispose();
+  });
+}
+
+// Builds the arena for a given half-size. The hand-built core (tower, cover, huts,
+// crates) is always present; larger arenas get extra obstacles placed
+// deterministically (same size => same layout) in the added space.
+export function buildArena(scene, half = BASE_HALF) {
+  const group = new THREE.Group();
+  scene.add(group);
   const colliders = []; // { minX,maxX,minZ,maxZ,y0,y1 }
   const solids = [];    // meshes
 
@@ -15,7 +43,7 @@ export function buildArena(scene) {
       new THREE.MeshLambertMaterial({ color }),
     );
     mesh.position.set(cx, y0 + h / 2, cz);
-    scene.add(mesh);
+    group.add(mesh);
     solids.push(mesh);
     colliders.push({
       minX: cx - w / 2, maxX: cx + w / 2,
@@ -26,22 +54,23 @@ export function buildArena(scene) {
 
   // floor + grid
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(ARENA * 2, ARENA * 2),
+    new THREE.PlaneGeometry(half * 2, half * 2),
     new THREE.MeshLambertMaterial({ color: 0x3a3d44 }),
   );
   floor.rotation.x = -Math.PI / 2;
-  scene.add(floor);
+  group.add(floor);
   solids.push(floor);
-  const grid = new THREE.GridHelper(ARENA * 2, ARENA, 0x555a66, 0x474b55);
+  const grid = new THREE.GridHelper(half * 2, half, 0x555a66, 0x474b55);
   grid.position.y = 0.01;
-  scene.add(grid);
+  group.add(grid);
 
   // perimeter walls
   const t = 1, H = 8, wallColor = 0x60646e;
-  box(0, -ARENA - t / 2, ARENA * 2 + t * 2, t, H, wallColor);
-  box(0, ARENA + t / 2, ARENA * 2 + t * 2, t, H, wallColor);
-  box(-ARENA - t / 2, 0, t, ARENA * 2, H, wallColor);
-  box(ARENA + t / 2, 0, t, ARENA * 2, H, wallColor);
+  box(0, -half - t / 2, half * 2 + t * 2, t, H, wallColor);
+  box(0, half + t / 2, half * 2 + t * 2, t, H, wallColor);
+  box(-half - t / 2, 0, t, half * 2, H, wallColor);
+  box(half + t / 2, 0, t, half * 2, H, wallColor);
+  const walls = colliders.length;
 
   // central tower
   box(0, 0, 5, 5, 6, 0x7a6a58);
@@ -83,7 +112,42 @@ export function buildArena(scene) {
   box(6.2, 7.4, 1.4, 1.4, 1.0, crate);
   box(6.2, 7.4, 1.4, 1.4, 1.0, crate, 1.0); // stacked pair (needs a crate jump)
 
-  return { colliders, solids };
+  // Extra obstacles for the added space in bigger arenas.
+  if (half > BASE_HALF) {
+    const rng = mulberry32(7919 + Math.round(half * 2));
+    const count = Math.round((half * half - BASE_HALF * BASE_HALF) / 50);
+    const GAP = 1.6; // half the minimum gap kept between obstacles
+    const rects = colliders.slice(walls).map((c) => ({ ...c })); // everything placed so far
+    const types = ['cover', 'cover', 'cover', 'crate', 'crate', 'pillar', 'hut', 'hut'];
+    const limit = half - 6;
+    for (let placed = 0, tries = 0; placed < count && tries < count * 60; tries++) {
+      const kind = types[Math.floor(rng() * types.length)];
+      const alongX = rng() < 0.5;
+      let w, d;
+      if (kind === 'cover') { w = alongX ? 8 : 1; d = alongX ? 1 : 8; }
+      else if (kind === 'crate') { w = 1.4; d = 1.4; }
+      else if (kind === 'pillar') { w = 2; d = 2; }
+      else { w = 7.4; d = 7.4; }
+      const x = (rng() * 2 - 1) * limit, z = (rng() * 2 - 1) * limit;
+      if (Math.max(Math.abs(x), Math.abs(z)) < BASE_HALF - 6) continue;       // keep to the new ring
+      if (Math.abs(x) < 6 && z > half - 14) continue;                          // player spawn area
+      const r = { minX: x - w / 2 - GAP, maxX: x + w / 2 + GAP, minZ: z - d / 2 - GAP, maxZ: z + d / 2 + GAP };
+      if (rects.some((c) => r.minX < c.maxX && r.maxX > c.minX && r.minZ < c.maxZ && r.maxZ > c.minZ)) continue;
+      if (kind === 'cover') box(x, z, w, d, 1.4, cover);
+      else if (kind === 'crate') {
+        box(x, z, w, d, 1.0, crate);
+        if (rng() < 0.3) box(x, z, w, d, 1.0, crate, 1.0);
+      } else if (kind === 'pillar') box(x, z, w, d, 4, 0x7a6a58);
+      else {
+        const dir = Math.floor(rng() * 4);
+        hut(x, z, [-1, 1, 0, 0][dir], [0, 0, -1, 1][dir]);
+      }
+      rects.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+      placed++;
+    }
+  }
+
+  return { group, colliders, solids, half };
 }
 
 // Push a vertical cylinder (centre p, radius r) out of any box it overlaps.
