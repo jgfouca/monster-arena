@@ -66,6 +66,9 @@ export class Game {
     this.grenades = [];
     this.fx = [];
     this.floaters = [];
+    this.gibs = [];
+    this.gibGeo = new THREE.BoxGeometry(1, 1, 1);
+    this.gibMats = {};
     this.geoCache = {};
     this.clock = new THREE.Clock();
 
@@ -114,6 +117,8 @@ export class Game {
     this.grenades = []; this.fx = [];
     for (const f of this.floaters || []) f.el.remove();
     this.floaters = [];
+    for (const gb of this.gibs || []) this.scene.remove(gb.mesh);
+    this.gibs = [];
   }
 
   computeStats() {
@@ -501,7 +506,53 @@ export class Game {
     const g = this.gun;
     if (isFinite(g.reserve)) g.reserve += Math.max(1, Math.round(g.def.mag * 0.12));
     if (this.stats.killHeal > 0) this.healPlayer(this.stats.killHeal, true);
-    this.spawnBurst(e.pos, e.def.color, 0.5);
+    this.explodeEnemy(e);
+  }
+
+  // Visual death explosion: a fireball plus chunks of the monster flying outward.
+  // (Cosmetic only - it does no damage.)
+  explodeEnemy(e) {
+    const r = e.def.radius, big = !!e.def.boss || r > 0.7;
+    const c = new THREE.Vector3(e.pos.x, e.def.height * 0.5, e.pos.z);
+    this.spawnBurst(c, '#ff9a2a', 1.6 + r * 3, true);
+    this.spawnBurst(c, '#fff2b0', 0.8 + r * 1.6, true);
+    sfx.pop(big);
+    const count = Math.round(10 + r * 14 * (e.def.boss ? 2 : 1));
+    const colors = [e.def.color, e.def.color, e.def.head_color, '#ff8a1f', '#ffd34d'];
+    for (let i = 0; i < count; i++) {
+      const col = colors[Math.floor(Math.random() * colors.length)];
+      const mat = (this.gibMats[col] ||= new THREE.MeshBasicMaterial({ color: col }));
+      const size = rand(0.12, 0.3) * (0.7 + r);
+      const mesh = new THREE.Mesh(this.gibGeo, mat);
+      mesh.scale.setScalar(size);
+      mesh.position.set(c.x + rand(-r, r) * 0.5, c.y + rand(-0.5, 0.5) * e.def.height * 0.5, c.z + rand(-r, r) * 0.5);
+      this.scene.add(mesh);
+      const a = Math.random() * Math.PI * 2, sp = rand(3, 9) * (0.8 + r * 0.4);
+      this.gibs.push({
+        mesh, size, life: rand(0.8, 1.4), max: 1.4,
+        vel: new THREE.Vector3(Math.cos(a) * sp, rand(3, 9), Math.sin(a) * sp),
+        spin: new THREE.Vector3(rand(-12, 12), rand(-12, 12), rand(-12, 12)),
+      });
+    }
+    while (this.gibs.length > 260) this.scene.remove(this.gibs.shift().mesh);
+  }
+
+  updateGibs(dt) {
+    for (const gb of this.gibs) {
+      gb.life -= dt;
+      gb.vel.y -= GRAVITY * dt;
+      const m = gb.mesh;
+      m.position.addScaledVector(gb.vel, dt);
+      m.rotation.x += gb.spin.x * dt; m.rotation.y += gb.spin.y * dt; m.rotation.z += gb.spin.z * dt;
+      if (m.position.y < gb.size / 2) { // bounce / slide on the floor
+        m.position.y = gb.size / 2;
+        gb.vel.y = Math.abs(gb.vel.y) * 0.35;
+        gb.vel.x *= 0.7; gb.vel.z *= 0.7; gb.spin.multiplyScalar(0.6);
+      }
+      if (gb.life < 0.3) m.scale.setScalar(Math.max(0.001, gb.size * (gb.life / 0.3))); // shrink away
+      if (gb.life <= 0) { this.scene.remove(m); gb.dead = true; }
+    }
+    this.gibs = this.gibs.filter((g) => !g.dead);
   }
 
   updateEnemy(e, dt) {
@@ -799,7 +850,10 @@ export class Game {
     this.camera.rotation.set(this.player.pitch, this.player.yaw, 0);
     this.gunMesh.position.lerp(this.gunBase, Math.min(1, dt * 14));
     this.camera.updateMatrixWorld();
-    try { this.updateFloaters(dt); } catch (err) { this.reportError(err); }
+    try {
+      this.updateFloaters(dt);
+      if (this.state !== 'paused') this.updateGibs(dt);
+    } catch (err) { this.reportError(err); }
     this.renderer.render(this.scene, this.camera);
   }
 

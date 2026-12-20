@@ -25,6 +25,7 @@ export const sfx = {
   shoot: (heavy = 1) => beep(300 / heavy, 0.08, 'square', 0.05, -200),
   hit: () => beep(900, 0.04, 'triangle', 0.05),
   crit: () => { beep(1200, 0.07, 'square', 0.07); setTimeout(() => beep(1800, 0.12, 'square', 0.07), 60); },
+  pop: (big = false) => beep(big ? 70 : 150, big ? 0.5 : 0.22, 'sawtooth', big ? 0.12 : 0.07, big ? -40 : -90),
   kill: () => beep(500, 0.12, 'triangle', 0.06, 300),
   hurt: () => beep(120, 0.18, 'sawtooth', 0.09, -60),
   explode: () => beep(90, 0.5, 'sawtooth', 0.14, -60),

@@ -46,6 +46,8 @@ Headshots and crits each deal double damage; a shot that is both deals 5x
   `waves.arena` in `data/enemies.yaml`). Each level has a spawn
   budget; enemies are drawn from the types unlocked at that level until the
   budget is spent. A boss (Warlord) joins every 5th round.
+- **Death explosions:** Monsters burst into a fireball and flying chunks when
+  killed (cosmetic only; bigger monsters make bigger explosions).
 - **Rewards:** After each round you are paid for clearing it, for finishing
   quickly (against a par time), for taking little damage, and per kill. Money you save (don't spend) earns 15% interest each round.
 - **Shop:** Eight random offers (always at least one utility) with rarer items
