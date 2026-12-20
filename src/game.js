@@ -104,6 +104,7 @@ export class Game {
     this.armorUpgrades = {}; // armorId -> { upgradeKey: level } (unlimited levels)
     this.upgradeSpent = {};  // itemId -> money spent on its upgrades (adds to its sell value)
     this.utilities = { util_med: 1, util_frag: 3 };
+    this.utilPower = { util_frag: 250 }; // grenade id -> blast damage per grenade (set by price paid)
     this.totalKills = 0;
     this.clearWorld();
   }
@@ -685,10 +686,12 @@ export class Game {
     if (!quiet) sfx.heal();
   }
 
+  utilStrength(id) { return this.utilPower[id] ?? this.itemById[id].power ?? 0; }
+
   bestUtility(use) {
     const ids = Object.keys(this.utilities)
       .filter((id) => this.utilities[id] > 0 && this.itemById[id].use === use)
-      .sort((a, b) => this.itemById[b].power - this.itemById[a].power);
+      .sort((a, b) => this.utilStrength(b) - this.utilStrength(a));
     return ids[0];
   }
 
@@ -708,10 +711,10 @@ export class Game {
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshLambertMaterial({ color: 0x225522 }));
       mesh.position.copy(pos);
       this.scene.add(mesh);
-      this.grenades.push({ mesh, vel: dir.multiplyScalar(17).add(new THREE.Vector3(0, 2, 0)), t: 1.6, it });
+      this.grenades.push({ mesh, vel: dir.multiplyScalar(17).add(new THREE.Vector3(0, 2, 0)), t: 1.6, it, power: this.utilPower[id] || 0 });
     }
     this.utilities[id]--;
-    if (this.utilities[id] <= 0) delete this.utilities[id];
+    if (this.utilities[id] <= 0) { delete this.utilities[id]; delete this.utilPower[id]; }
   }
 
   updateGrenades(dt) {
@@ -747,9 +750,8 @@ export class Game {
   }
 
   explode(g) {
-    const { power, radius } = g.it;
-    // blast damage grows each level so grenades keep pace with enemy health
-    const scaled = power * Math.pow(1 + (g.it.level_scaling || 0), Math.max(0, this.level - 1));
+    const { radius } = g.it;
+    const scaled = g.power; // set when bought: shop price * power_per_cost
     const c = g.mesh.position;
     sfx.explode();
     this.spawnBurst(c, '#ffaa33', radius, true);
@@ -764,7 +766,7 @@ export class Game {
     }
     const P = this.player.pos;
     const d = Math.hypot(P.x - c.x, P.y + 1 - c.y, P.z - c.z);
-    if (d < radius) this.hurtPlayer(power * 0.3 * (1 - 0.6 * d / radius));
+    if (d < radius) this.hurtPlayer((g.it.self_damage ?? 0) * (1 - 0.6 * d / radius));
   }
 
   spawnBurst(pos, color, size, big = false) {

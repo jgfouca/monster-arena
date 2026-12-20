@@ -50,6 +50,7 @@ export class Shop {
   }
 
   price(it) {
+    if (it.price_scaling) return Math.round(it.price * Math.pow(1 + it.price_scaling, Math.max(0, this.g.level - 1)));
     return Math.round(it.price * (1 + this.g.data.shop.price_growth_per_level * this.g.level));
   }
 
@@ -196,7 +197,11 @@ export class Shop {
         const have = g.utilities[id] || 0;
         const cap = g.utilCapFor(it);
         if (have >= cap) return;
-        g.utilities[id] = Math.min(cap, have + it.quantity);
+        const added = Math.min(cap, have + it.quantity) - have;
+        if (it.power_per_cost) { // blast power is fixed by what was paid; mixed stacks average out
+          g.utilPower[id] = ((g.utilPower[id] || 0) * have + cost * it.power_per_cost * added) / (have + added);
+        }
+        g.utilities[id] = have + added;
       } else if (it.slot === 'relic') {
         g.relics.add(id);
         offer.sold = true;
@@ -249,7 +254,9 @@ export class Shop {
     let label = `Buy $${cost}`, disabled = g.money < cost;
     if (o.sold) { label = 'SOLD'; disabled = true; }
     else if (it.slot === 'utility' && (g.utilities[it.id] || 0) >= g.utilCapFor(it)) { label = 'FULL'; disabled = true; }
-    const lines = describe(it).map((l) => `<li>${l}</li>`).join('');
+    const info = describe(it);
+    if (it.power_per_cost) info.push(`Blast damage ${Math.round(cost * it.power_per_cost)} each`);
+    const lines = info.map((l) => `<li>${l}</li>`).join('');
     return `<div class="card ${it.rarity}${o.sold ? ' sold' : ''}${o.held ? ' held' : ''}">
       <div class="slot">${it.slot === 'relic' ? 'relic · permanent' : it.slot}${o.carried ? ' · held from last round' : ''}</div><h3>${it.name}</h3><div class="rar">${it.rarity}</div>
       <ul>${lines}</ul>
