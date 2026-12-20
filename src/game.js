@@ -251,6 +251,9 @@ export class Game {
       const base = lines.reduce((a, l) => a + l.amount, 0);
       lines.push({ label: `Gear bonus (+${Math.round(this.stats.money * 100)}%)`, amount: Math.round(base * this.stats.money) });
     }
+    const saved = this.money; // what the player carried into the round
+    const interest = Math.round(saved * (eco.interest_rate || 0));
+    if (interest > 0) lines.push({ label: `Interest (${Math.round(eco.interest_rate * 100)}% of $${saved} saved)`, amount: interest });
     const total = lines.reduce((a, l) => a + l.amount, 0);
     this.money += total;
     this.state = 'shop';

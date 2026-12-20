@@ -25,6 +25,7 @@ combat:
 
 economy:
   starting_money: 100
+  interest_rate: 0.15                           # paid each round on the money you saved (not spent) before the round
   round_base: 60
   round_per_level: 12
   time_bonus: { base: 60, per_level: 8 }        # full bonus at/below par time, 0 at 2x par
